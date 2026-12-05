@@ -887,7 +887,7 @@ body.hijacked .glitch { opacity: .3; }  /* 乗っ取り中のノイズ：裏の�
           <ul id="help-points">
             <li>展示パネルを初めて開く <b>+10</b>（スタンプ）／カテゴリのパネルを全部見る <b>+30</b>／全パネル制覇 <b>+100</b></li>
             <li>いいねシールを貼る <b>+5</b>、コメント <b>+15</b>（パネルごとに 1 回）、改善相談に投稿 <b>+50</b>（3 件まで）、アンケート回答 <b>+30</b></li>
-            <li>改善クイズ：正解ごとに <b>+20</b>、全問正解で <b>+50</b>。ラウンジに初めてカードを出すと <b>+20</b>、RobinsonColab に参加登録 <b>+30</b></li>
+            <li>改善クイズ：正解ごとに <b>+20</b>、全問正解で <b>+50</b>。ラウンジに初めてカードを出すと <b>+20</b>、KaizenCommunity に参加登録 <b>+30</b></li>
             <li>貯めたポイントは<b>ポイント交換所</b>でアバターのアクセサリーに交換できます。</li>
           </ul>
           </div>
@@ -897,7 +897,7 @@ body.hijacked .glitch { opacity: .3; }  /* 乗っ取り中のノイズ：裏の�
             <li><b style="color:#00b5b0">総合案内</b>：広場の入口側にある案内所。ドックの「展示一覧」からも、パネルの検索・一覧・スタンプの確認ができます。</li>
             <li><b style="color:#b05de0">改善クイズ</b>：5S・7つのムダ・PDCA などの基礎知識に 5 問挑戦。島の掲示板に上位者ランキング（正解数→タイム順）が出ます。</li>
             <li><b style="color:#ff6b81">いいね投票</b>：いいねシール（1 人 3 枚まで）のランキング。島のわきの棒グラフボードにリアルタイムで集計が出ます。結果発表もここで。</li>
-            <li><b style="color:#1fb864">改善相談</b>：展示を見て思いついたアイデアや、困っていることの相談を投稿・応援。RobinsonColab への参加登録もここから。</li>
+            <li><b style="color:#1fb864">改善相談</b>：展示を見て思いついたアイデアや、困っていることの相談を投稿・応援。KaizenCommunity への参加登録もここから。</li>
             <li><b style="color:#ff6b6b">改善人財ラウンジ</b>：「できます」「やりたい」「困っています」のカードを出して、部門を越えて改善仲間とつながる。気になるカードには「話を聞きたい」。</li>
             <li><b style="color:#e17055">アンケートコーナー</b>：入口の近く。展示会の感想、印象に残った展示、次に知りたいテーマを 1 分で。</li>
             <li><b style="color:#e0a300">ポイント交換所</b>：改善ポイントでアクセサリーを購入・装備。</li>
@@ -4139,7 +4139,7 @@ function frame() {
       const li = (html) => { const e = el('li'); e.innerHTML = html; hp.append(e); };
       li(`展示パネルを初めて開く <b>+${P.view}</b>（スタンプ）／カテゴリのパネルを全部見る <b>+${P.category}</b>／全パネル制覇 <b>+${P.all_panels}</b>`);
       li(`いいねシールを貼る <b>+${P.like}</b>、コメント <b>+${P.comment}</b>（パネルごとに 1 回）、改善相談に投稿 <b>+${P.idea}</b>（${(s.limits && s.limits.idea_rewards) || 3} 件まで）、アンケート回答 <b>+${P.survey}</b>`);
-      li(`改善クイズ：正解ごとに <b>+${P.quiz_correct}</b>、全問正解で <b>+${P.quiz_perfect}</b>。ラウンジに初めてカードを出すと <b>+${P.card != null ? P.card : 20}</b>、${ev.colab_name || 'RobinsonColab'} に参加登録 <b>+${P.colab != null ? P.colab : 30}</b>`);
+      li(`改善クイズ：正解ごとに <b>+${P.quiz_correct}</b>、全問正解で <b>+${P.quiz_perfect}</b>。ラウンジに初めてカードを出すと <b>+${P.card != null ? P.card : 20}</b>、${ev.colab_name || 'KaizenCommunity'} に参加登録 <b>+${P.colab != null ? P.colab : 30}</b>`);
       li(`セキュリティ侵害シミュレーション中：不審な通知の報告・セキュリティクイズの正解で <b>+${P.security != null ? P.security : 15}</b>`);
       li('貯めたポイントは<b>ポイント交換所</b>でアバターのアクセサリーに交換できます。');
     }
@@ -4427,7 +4427,7 @@ function frame() {
 // ======================================================================================================================
 // ■ ui/kaizen — 改善クイズ・いいね投票・改善相談
 // ======================================================================================================================
-/* ui/kaizen — 改善クイズ、いいね投票（いいねシールのランキング・結果発表）、改善相談（アイデア・相談の投稿と応援、RobinsonColab への参加登録）の画面 */
+/* ui/kaizen — 改善クイズ、いいね投票（いいねシールのランキング・結果発表）、改善相談（アイデア・相談の投稿と応援、KaizenCommunity への参加登録）の画面 */
 (function () {
   const OZ = (window.OZ = window.OZ || {});
   const UI = OZ.UI;
@@ -4603,7 +4603,7 @@ function frame() {
     return sp ? `🎖 ${sp.name}：『${sp.title}』` : null;
   };
 
-  // ------------------------------------------------------------ 改善相談：アイデア・相談の投稿と応援、RobinsonColab への参加登録
+  // ------------------------------------------------------------ 改善相談：アイデア・相談の投稿と応援、KaizenCommunity への参加登録
   /** d: /api/ideas の応答。h: idea(title, text, panelId) / cheer(id) / open(pid) / colabJoin(contact) / colabLeave() / ideaPanel */
   UI.renderIdeas = function (d, h) {
     const root = $('#pane-ideas'); if (!root) return;
@@ -4643,7 +4643,7 @@ function frame() {
     wrap.append(list);
     root.append(wrap);
   };
-  /** RobinsonColab（改善の仲間のコミュニティ）への参加登録カード。押しておくと後日、管理者から説明会の案内がメールで届く */
+  /** KaizenCommunity（改善の仲間のコミュニティ）への参加登録カード。押しておくと後日、管理者から説明会の案内がメールで届く */
   function colabCard(c, h) {
     const card = el('div', 'colab');
     card.append(el('div', 'colab-kicker', '🤝 コミュニティ'), el('h3', null, `${c.name} に参加しませんか`));
@@ -5605,7 +5605,7 @@ const voteHandlers = {
   open: openExpoViewer, fly: flyToPanel,
 };
 
-// ------------------------------------------------------------ 改善相談（アイデア・相談の投稿、RobinsonColab への参加登録）
+// ------------------------------------------------------------ 改善相談（アイデア・相談の投稿、KaizenCommunity への参加登録）
 async function showIdeas() {
   const d = await OZ.api(`/api/ideas?avatar_id=${encodeURIComponent(S.id)}`);
   UI.renderIdeas(d, ideasHandlers);

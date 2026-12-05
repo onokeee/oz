@@ -209,7 +209,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
         <p class="fine wide">英字 4 文字までなら広場に立体文字で浮かびます。それより長い文字や日本語は看板の文字になります。</p>
         <label class="wide">入口のあいさつ文<textarea name="welcome" rows="3" maxlength="400"></textarea></label>
         <label class="wide">常時表示のお知らせ（空欄で非表示）<input name="notice" maxlength="200" placeholder="例：いいねシールは 15:00 まで"></label>
-        <label>コミュニティの名前（改善相談の島の参加登録カード）<input name="colab_name" maxlength="40" placeholder="RobinsonColab"></label>
+        <label>コミュニティの名前（改善相談の島の参加登録カード）<input name="colab_name" maxlength="40" placeholder="KaizenCommunity"></label>
         <label class="wide">参加登録カードの説明文<textarea name="colab_text" rows="2" maxlength="400"></textarea></label>
         <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="event">初期値に戻す</button></div>
       </form>
@@ -231,7 +231,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
         <h3>受付</h3>
         <label class="tg"><input type="checkbox" name="likes"><span>いいねシールを受け付ける（締め切ってもランキングは見えます）</span></label>
         <label class="tg"><input type="checkbox" name="comments"><span>コメントを受け付ける</span></label>
-        <label class="tg"><input type="checkbox" name="colab"><span>RobinsonColab の参加登録を受け付ける（改善相談の島に出ます）</span></label>
+        <label class="tg"><input type="checkbox" name="colab"><span>KaizenCommunity の参加登録を受け付ける（改善相談の島に出ます）</span></label>
         <h3>改善ポイント</h3>
         <label class="tg"><input type="checkbox" name="points"><span>改善ポイント機能（OFF にすると付与も表示もしません。交換所の島も消えます）</span></label>
         <h3>会場の演出</h3>
@@ -263,7 +263,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
         <label>全パネル制覇ボーナス<input type="number" name="all_panels" min="0" max="100000"></label>
         <label>ラウンジに初めてカードを出す<input type="number" name="card" min="0" max="100000"></label>
         <label>不審な通知の報告・セキュリティクイズ正解<input type="number" name="security" min="0" max="100000"></label>
-        <label>RobinsonColab に参加登録<input type="number" name="colab" min="0" max="100000"></label>
+        <label>KaizenCommunity に参加登録<input type="number" name="colab" min="0" max="100000"></label>
         <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="points">初期値に戻す</button></div>
       </form>
       <h3>上限</h3>
@@ -356,13 +356,13 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
       <h2>参加者</h2>
       <p class="muted">社員IDはサーバーに保存していません（ハッシュ化したキーと別名だけ）。ポイントの付与・減算は「調整」から（表彰ボーナスなどに）。別名と見た目は本人が後から変えられないので、変更が必要なときは「キャラ再作成」で次回入場時に作り直してもらいます。</p>
       <div class="row"><input id="pt-search" type="search" placeholder="別名で検索"><button id="pt-reload" class="btn small ghost" type="button">更新</button></div>
-      <div class="table-wrap"><table class="tbl" id="pt-table"><thead><tr><th>状態</th><th>別名</th><th>改善ポイント</th><th>閲覧</th><th>★シール</th><th>相談</th><th>アンケ</th><th>ラウンジ</th><th>Colab</th><th>クイズ</th><th>初回</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="table-wrap"><table class="tbl" id="pt-table"><thead><tr><th>状態</th><th>別名</th><th>改善ポイント</th><th>閲覧</th><th>★シール</th><th>相談</th><th>アンケ</th><th>ラウンジ</th><th>KaizenCommunity</th><th>クイズ</th><th>初回</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
 
     <!-- 投稿 -->
     <section id="sec-content" class="sec hidden">
       <h2>投稿の管理</h2>
-      <div class="tabs" id="content-tabs"><button data-tab="comments" class="active">コメント</button><button data-tab="ideas">改善相談</button><button data-tab="survey">アンケート</button><button data-tab="cards">ラウンジのカード</button><button data-tab="colab">RobinsonColab 参加希望</button></div>
+      <div class="tabs" id="content-tabs"><button data-tab="comments" class="active">コメント</button><button data-tab="ideas">改善相談</button><button data-tab="survey">アンケート</button><button data-tab="cards">ラウンジのカード</button><button data-tab="colab">KaizenCommunity 参加希望</button></div>
       <div id="content-body"></div>
     </section>
 
@@ -515,7 +515,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
           <a class="btn small" href="/api/admin/export/comments" data-export>コメント</a>
           <a class="btn small" href="/api/admin/export/views" data-export>パネル閲覧数</a>
           <a class="btn small" href="/api/admin/export/participants" data-export>参加者とポイント</a>
-          <a class="btn small" href="/api/admin/export/colab" data-export>RobinsonColab 参加希望（連絡先つき）</a>
+          <a class="btn small" href="/api/admin/export/colab" data-export>KaizenCommunity 参加希望（連絡先つき）</a>
         </div>
       </div>
       <div class="card danger">
@@ -523,7 +523,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
         <p class="muted">本番前のテストデータを消すときに。元に戻せません。</p>
         <form id="form-reset" class="form">
           <label>対象<select name="what">
-            <option value="stickers">いいねシール（ランキング・結果発表）</option><option value="ideas">改善相談</option><option value="survey">アンケート</option><option value="colab">RobinsonColab 参加希望</option>
+            <option value="stickers">いいねシール（ランキング・結果発表）</option><option value="ideas">改善相談</option><option value="survey">アンケート</option><option value="colab">KaizenCommunity 参加希望</option>
             <option value="views">閲覧スタンプとボーナス</option><option value="quiz">クイズの記録・ランキング</option><option value="cards">ラウンジのカード</option><option value="reactions">いいね・コメント</option><option value="chat">チャット履歴</option>
             <option value="points">全員の改善ポイントを初期値に（アクセサリーも没収）</option><option value="all">すべて</option>
           </select></label>
@@ -630,7 +630,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
     const st = o.status, k = o.kaizen;
     const add = (n, l, bad) => { const c = el('div', 'stat' + (bad ? ' bad' : '')); c.append(el('div', 'n', String(n)), el('div', 'l', l)); cards.append(c); };
     add(st.users_online, 'オンライン'); add(num(o.participants.total), 'ログイン済み参加者'); add(`${o.panels.visible} / ${o.panels.count}`, '公開中パネル');
-    add(num(k.total_stickers), `いいねシール（${k.people} 人）`); add(num(o.panels.comments), 'コメント'); add(num(k.ideas), '改善相談'); add(num(k.colab || 0), 'RobinsonColab 参加希望');
+    add(num(k.total_stickers), `いいねシール（${k.people} 人）`); add(num(o.panels.comments), 'コメント'); add(num(k.ideas), '改善相談'); add(num(k.colab || 0), 'KaizenCommunity 参加希望');
     add(k.survey.count ? `${k.survey.average} / 5` : '—', `アンケート（${k.survey.count} 件）`); add(num(k.views_total), 'パネル閲覧（延べ）'); add(num(o.participants.points_total), '配布済み改善ポイント');
     add(st.status, 'セキュリティ侵害シミュレーション', st.status !== '正常');
     if (o.storage) add(`${(o.storage.bytes / 1024).toFixed(0)} KB`, `参加者データ（SQLite：${o.storage.path.split(/[\/]/).pop()}）`);   // 設定はファイル、参加者の書き込みは SQLite
@@ -975,7 +975,7 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
     const o = state.overview || await api('/api/admin/overview');
     const s = state.settings ? null : await api('/api/admin/settings');
     const paths = $('#data-paths'); paths.innerHTML = '';
-    for (const t of [`設定：${(s && s.path) || 'data/settings.json'}`, `管理者パスワード：${o.auth.admin.file}`, '参加者のアカウント（別名・見た目・改善ポイント。社員IDは含まない）：data/accounts.json', 'いいねシール・改善相談・アンケート・スタンプ・RobinsonColab 参加希望：panels/.oz_office.json', 'コメント：panels/.oz_reactions.json', 'パネルの表示名など：panels/panels.json', 'クイズ：quiz/questions.json（編集したとき）', '用語集：data/glossary.json（編集したとき）']) paths.append(el('li', null, t));
+    for (const t of [`設定：${(s && s.path) || 'data/settings.json'}`, `管理者パスワード：${o.auth.admin.file}`, '参加者のアカウント（別名・見た目・改善ポイント。社員IDは含まない）：data/accounts.json', 'いいねシール・改善相談・アンケート・スタンプ・KaizenCommunity 参加希望：panels/.oz_office.json', 'コメント：panels/.oz_reactions.json', 'パネルの表示名など：panels/panels.json', 'クイズ：quiz/questions.json（編集したとき）', '用語集：data/glossary.json（編集したとき）']) paths.append(el('li', null, t));
   }
   $$('a[data-export]').forEach((a) => a.addEventListener('click', async (e) => {
     e.preventDefault();

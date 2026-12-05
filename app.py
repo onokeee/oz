@@ -324,7 +324,7 @@ ZONES: List[dict] = [
     {"id": "vote", "name": "いいね投票", "x": -2948, "y": -100, "z": 958, "r": 320, "color": "#ff6b81", "glyph": "★",
      "desc": "いいねシールのランキング（棒グラフのボード）と結果発表。"},
     {"id": "ideas", "name": "改善相談", "x": 1993, "y": -120, "z": 2375, "r": 300, "color": "#2ed573", "glyph": "相",
-     "desc": "展示を見て思いついたアイデアや相談を投稿・応援。RobinsonColab への参加登録もここで。"},
+     "desc": "展示を見て思いついたアイデアや相談を投稿・応援。KaizenCommunity への参加登録もここで。"},
     {"id": "lounge", "name": "改善人財ラウンジ", "x": 2508, "y": 160, "z": -1822, "r": 320, "color": "#ff6b6b", "glyph": "縁",
      "desc": "「できます」「やりたい」「困っています」のカードで、部門を越えて改善仲間とつながる。"},
     {"id": "quiz", "name": "改善クイズ", "x": -2508, "y": -40, "z": -1822, "r": 320, "color": "#c56cf0", "glyph": "問",
@@ -383,8 +383,8 @@ DEFAULTS: Dict[str, dict] = {
         "gate_text": "ENTRANCE",
         "logo": "OZ",
         "notice": "",
-        # RobinsonColab（改善の仲間が集まるコミュニティ）への参加登録：改善相談の島に出す
-        "colab_name": "RobinsonColab",
+        # KaizenCommunity（改善の仲間が集まるコミュニティ）への参加登録：改善相談の島に出す
+        "colab_name": "KaizenCommunity",
         "colab_text": "改善に取り組む仲間が集まるコミュニティです。参加登録しておくと、後日、説明会の案内を管理者からメールでお送りします。",
     },
     # 機能の ON/OFF（島の表示・受付・ポイント機能など）
@@ -646,7 +646,7 @@ class Settings:
 #   SQLite の入れ物（参加者が書き込んだデータの保存先）
 #   ==================================================
 #   参加者が書き込むデータ（アカウント・いいねシール・閲覧スタンプ・クイズの記録・改善相談・ラウンジのカード・
-#   アンケート・RobinsonColab の登録・コメント・結果発表）は 1 つの SQLite ファイル ``data/oz.sqlite3`` に入れる。
+#   アンケート・KaizenCommunity の登録・コメント・結果発表）は 1 つの SQLite ファイル ``data/oz.sqlite3`` に入れる。
 #   設定（settings.json）・パネルの台帳（panels.json）・クイズの問題・用語集・管理者パスワードはこれまでどおりファイル。
 #
 #   - 標準ライブラリの sqlite3 だけを使う（追加のインストール不要）
@@ -687,7 +687,7 @@ CREATE TABLE IF NOT EXISTS views (
     ts    REAL NOT NULL,
     PRIMARY KEY (acc, panel)
 );
--- 1 回きりのボーナス（カテゴリ制覇・全制覇・コメント・いいね・カード・Colab）
+-- 1 回きりのボーナス（カテゴリ制覇・全制覇・コメント・いいね・カード・KaizenCommunity）
 CREATE TABLE IF NOT EXISTS bonuses (
     acc TEXT NOT NULL,
     key TEXT NOT NULL,
@@ -751,7 +751,7 @@ CREATE TABLE IF NOT EXISTS survey (
     contact   TEXT NOT NULL DEFAULT '',   -- 事務局だけが見る
     ts        REAL NOT NULL
 );
--- RobinsonColab（コミュニティ）への参加登録
+-- KaizenCommunity（コミュニティ）への参加登録
 CREATE TABLE IF NOT EXISTS colab (
     acc     TEXT PRIMARY KEY,
     alias   TEXT,
@@ -2016,7 +2016,7 @@ class WorldLoop:
 #   節の順：
 #     1. いいねシール・結果発表（StickerMixin）
 #     2. 改善クイズ：出題・採点・ランキング（QuizMixin）
-#     3. 改善相談・RobinsonColab 参加登録・用語集（IdeasMixin）
+#     3. 改善相談・KaizenCommunity 参加登録・用語集（IdeasMixin）
 #     4. アンケート・ラウンジのカード・スタンプラリー（PeopleMixin）
 #     5. Kaizen：上の 4 つを束ねるまとめ役（SQLite への保存・配点・集計・CSV・リセット）
 #     6. PanelStore：展示パネル（PDF 走査・配置・ページ画像化・コメント・アップロード）
@@ -2277,8 +2277,8 @@ class QuizMixin:
 
 
 # ==============================================================================================================
-# ■ 改善相談・RobinsonColab・用語集
-#   改善相談の記録：アイデア・相談の投稿（参考にした展示つき）と応援、RobinsonColab（コミュニティ）への参加登録、
+# ■ 改善相談・KaizenCommunity・用語集
+#   改善相談の記録：アイデア・相談の投稿（参考にした展示つき）と応援、KaizenCommunity（コミュニティ）への参加登録、
 #   改善用語集（管理者画面で編集・閲覧する参考資料）。Kaizen に混ぜ込む
 # ==============================================================================================================
 def clean_glossary(items) -> List[dict]:
@@ -2387,7 +2387,7 @@ class IdeasMixin:
         with self.lock:
             return [self._public_idea(i, acc) for i in reversed(self.data["ideas"]) if i.get("panel") == pid]
 
-    # ------------------------------------------------------------ RobinsonColab（コミュニティ）への参加登録
+    # ------------------------------------------------------------ KaizenCommunity（コミュニティ）への参加登録
     def join_colab(self, acc: str, alias: str, contact: str = "") -> Tuple[bool, dict]:
         """参加登録（2 回目は連絡先の更新）。戻り値 (初めてか, 記録)。連絡先は事務局だけが見る（説明会の案内を送るため）"""
         with self.lock:
@@ -2616,7 +2616,7 @@ class PeopleMixin:
 #
 #   - QuizMixin    ：改善クイズ（問題の読み込み・編集、出題と採点、上位者ランキング）
 #   - StickerMixin ：いいね投票（いいねシール）と結果発表（表彰式）
-#   - IdeasMixin   ：改善相談（アイデア・相談の投稿と応援）・RobinsonColab への参加登録・改善用語集（管理者の参考資料）
+#   - IdeasMixin   ：改善相談（アイデア・相談の投稿と応援）・KaizenCommunity への参加登録・改善用語集（管理者の参考資料）
 #   - PeopleMixin  ：展示会アンケート・改善人財ラウンジのカード・スタンプラリー
 #
 #   記録は SQLite（data/oz.sqlite3、第 1 部の Database）に保存する。メモリ上の self.data を作業用の形として持ち、変えたところだけを
@@ -3955,8 +3955,8 @@ def register_vote(app, ctx) -> None:
 
 
 # ==============================================================================================================
-# ■ ルート：改善相談・RobinsonColab
-#   改善相談：アイデア・相談の投稿と応援（参考にした展示つき）、RobinsonColab（コミュニティ）への参加登録
+# ■ ルート：改善相談・KaizenCommunity
+#   改善相談：アイデア・相談の投稿と応援（参考にした展示つき）、KaizenCommunity（コミュニティ）への参加登録
 # ==============================================================================================================
 def register_ideas(app, ctx) -> None:
     bp = Blueprint("ideas", __name__, url_prefix="/api")
@@ -3965,7 +3965,7 @@ def register_ideas(app, ctx) -> None:
 
     def colab_info(acc: str) -> dict:
         ev = settings.section("event")
-        return {"enabled": ctx.feature("colab"), "name": ev.get("colab_name") or "RobinsonColab", "text": ev.get("colab_text") or "",
+        return {"enabled": ctx.feature("colab"), "name": ev.get("colab_name") or "KaizenCommunity", "text": ev.get("colab_text") or "",
                 "joined": kaizen.colab_joined(acc), "count": kaizen.colab_count(), "points": ctx.pts("colab", 30)}
 
     @bp.get("/ideas")
@@ -4017,7 +4017,7 @@ def register_ideas(app, ctx) -> None:
         ctx.activity(aid, f"改善相談の「{r['title']}」を 👏 応援しました" if r["cheered"] else f"改善相談の「{r['title']}」の応援を取り消しました", "cheer", "👏")
         return jsonify({"ok": True, "idea": r})
 
-    # ------------------------------------------------------------ RobinsonColab（コミュニティ）
+    # ------------------------------------------------------------ KaizenCommunity（コミュニティ）
     @bp.post("/colab/join")
     def colab_join():
         """参加登録：押しておくと後日、管理者から説明会の案内が届く。連絡先は任意で、事務局だけが見る"""
@@ -4030,7 +4030,7 @@ def register_ideas(app, ctx) -> None:
         first, _ = kaizen.join_colab(acc_key, ctx.display_name(aid), str(d.get("contact", "")))
         pts = ctx.pts("colab", 30) if first and kaizen.claim_bonus(acc_key, "colab") else 0
         acc = ctx.award(aid, pts)
-        name = settings.section("event").get("colab_name") or "RobinsonColab"
+        name = settings.section("event").get("colab_name") or "KaizenCommunity"
         ctx.activity(aid, f"{name} に参加登録しました" if first else f"{name} の参加登録の連絡先を更新しました", "colab", "🤝")
         msg = f"{name} に参加登録しました。説明会の案内は後日、管理者からメールでお送りします。" if first else "参加登録の連絡先を更新しました。"
         return jsonify({"ok": True, "colab": colab_info(acc_key), "points": pts, "account": acc, "msg": msg + (f"（+{pts} 改善ポイント）" if pts else "")})
@@ -4043,7 +4043,7 @@ def register_ideas(app, ctx) -> None:
             return e
         acc_key = auth.account_key(eid)
         kaizen.leave_colab(acc_key)
-        ctx.activity(aid, f"{settings.section('event').get('colab_name') or 'RobinsonColab'} の参加登録を取り消しました", "colab_leave", "🤝")
+        ctx.activity(aid, f"{settings.section('event').get('colab_name') or 'KaizenCommunity'} の参加登録を取り消しました", "colab_leave", "🤝")
         return jsonify({"ok": True, "colab": colab_info(acc_key), "msg": "参加登録を取り消しました。"})
 
     app.register_blueprint(bp)
@@ -4654,7 +4654,7 @@ def register_admin(app, ctx) -> None:
 
     @bp.delete("/colab/<key>")
     def colab_delete(key: str):
-        """RobinsonColab の参加登録を取り消す（案内を送ったあとの整理用）"""
+        """KaizenCommunity の参加登録を取り消す（案内を送ったあとの整理用）"""
         if not kaizen.leave_colab(key):
             return err(404, "その登録はありません。")
         return jsonify({"ok": True})
@@ -4747,7 +4747,7 @@ def register_admin(app, ctx) -> None:
                 accounts = world.accounts_public()
             cards = kaizen.cards_count_by_acc()
             stickers, colab = kaizen.data["stickers"], kaizen.data["colab"]
-            header = ["別名", "改善ポイント", "いいねシール", "クイズ挑戦回数", "クイズ正解数/出題数（累計）", "クイズ自己ベスト", "ラウンジのカード", "RobinsonColab", "初回接続"]
+            header = ["別名", "改善ポイント", "いいねシール", "クイズ挑戦回数", "クイズ正解数/出題数（累計）", "クイズ自己ベスト", "ラウンジのカード", "KaizenCommunity", "初回接続"]
             rows = []
             for a in accounts:
                 qs = kaizen.quiz_stats(a["key"])
