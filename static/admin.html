@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理者画面 — 改善アイテム展示会 OZ</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231b2340'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial' font-weight='900' font-size='24' fill='%23fff'%3EOZ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ======== 管理者画面のスタイル ======== */
+/* 管理者画面 — 明るく、見やすく、迷わない */
+:root { --font: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; --ink: #1b2340; --muted: #6b7390; --line: #e6e9f2; --bg: #f3f5fa; --card: #fff; --pink: #ff5d8f; --orange: #ff9f43; --green: #1dd1a1; --blue: #48dbfb; --red: #ff4757; --radius: 16px; --shadow: 0 6px 20px rgba(40, 60, 120, .08); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; }
+button, input, select, textarea { font-family: inherit; font-size: 14px; color: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.fine { font-size: 12px; color: var(--muted); }
+code { background: #eef1f8; border-radius: 6px; padding: 1px 6px; }
+h2 { margin: 0 0 10px; font-size: 22px; font-weight: 900; }
+h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
+.oz-logo { display: inline-flex; border-radius: 50%; padding: 4px; background: conic-gradient(from 0deg, var(--pink), var(--orange), #feca57, var(--green), var(--blue), #5f27cd, var(--pink)); }
+.oz-logo span { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; background: #fff; border-radius: 50%; font-weight: 900; font-size: 26px; letter-spacing: -.05em; }
+.oz-logo.small span { width: 34px; height: 34px; font-size: 15px; }
+.form p.wide { grid-column: 1 / -1; margin: -6px 0 0; }
+.btn { border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 800; background: #eef1f8; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: transform .12s, box-shadow .12s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(40, 60, 120, .14); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn.primary { background: linear-gradient(135deg, var(--pink), var(--orange)); color: #fff; }
+.btn.danger { background: linear-gradient(135deg, #ff4757, #b71540); color: #fff; }
+.btn.ghost { background: transparent; border: 2px solid var(--line); }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.big { padding: 13px 24px; font-size: 16px; justify-content: center; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.msg { min-height: 20px; font-weight: 800; font-size: 13px; }
+.msg.ok { color: #10ac84; } .msg.ng { color: #b71540; }
+
+/* ログイン */
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 30% 20%, #fff, #eef3ff 60%, #ffeef6); }
+.login-card { width: min(420px, 100%); background: #fff; border-radius: 26px; box-shadow: 0 20px 60px rgba(40, 60, 120, .16); padding: 28px 30px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.login-card h1 { margin: 6px 0 0; font-size: 22px; font-weight: 900; }
+.login-card label { display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 700; font-size: 13px; color: var(--muted); }
+.login-card input { border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 15px; outline: none; }
+.login-card input:focus { border-color: var(--pink); }
+.login-card .back { color: var(--muted); font-size: 12px; }
+
+/* レイアウト */
+.app { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+.side { background: #fff; border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; border-bottom: 1px solid var(--line); }
+.brand b { display: block; font-size: 15px; } .brand small { color: var(--muted); font-size: 11px; display: block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nav { display: flex; flex-direction: column; gap: 2px; }
+#nav button { border: 0; background: transparent; text-align: left; padding: 9px 12px; border-radius: 12px; font-weight: 800; color: var(--ink); font-size: 13.5px; }
+#nav button:hover { background: #f0f3fa; }
+#nav button.active { background: var(--ink); color: #fff; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 4px 0; border-top: 1px solid var(--line); }
+.who { font-size: 11px; color: var(--muted); }
+.main { padding: 22px 28px 60px; max-width: 1280px; }
+.sec { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+.card.danger { background: linear-gradient(160deg, #fff6f7, #fdeef0); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.stat { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
+.stat .n { font-size: 28px; font-weight: 900; line-height: 1.1; }
+.stat .l { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+.stat.bad .n { color: #b71540; }
+.warnings { background: #fff3cd; border: 1px solid #ffe08a; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-weight: 700; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow: auto; font-size: 13px; }
+.log li { padding: 6px 10px; background: #f7f8fc; border-radius: 10px; border-left: 3px solid #c8d6e5; }
+.log li time { color: var(--muted); font-size: 11px; margin-right: 6px; }
+.log li.lm_start, .log li.lm_hijack { border-left-color: var(--red); } .log li.lm_end { border-left-color: var(--green); } .log li.announce, .log li.settings, .log li.admin_points, .log li.admin_reset { border-left-color: #54a0ff; }
+
+/* フォーム */
+.form { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.form label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; font-size: 12.5px; color: var(--muted); }
+.form label.wide, .form .row, .form h3 { grid-column: 1 / -1; }
+.form h3 { margin: 6px 0 -4px; color: var(--ink); }
+.form input:not([type="checkbox"]), .form select, .form textarea { border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; outline: none; background: #fff; color: var(--ink); font-weight: 600; }
+.form input:focus, .form select:focus, .form textarea:focus { border-color: var(--pink); }
+.form.nums { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.form.toggles { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.tg { flex-direction: row !important; align-items: center; gap: 10px !important; background: #f7f8fc; border-radius: 12px; padding: 10px 12px; color: var(--ink) !important; cursor: pointer; }
+.tg input { width: 20px; height: 20px; accent-color: #10ac84; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 800; }
+.tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* テーブル */
+.table-wrap { overflow: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th, .tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.tbl th { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tbl td input, .tbl td select { border: 2px solid var(--line); border-radius: 10px; padding: 5px 8px; font-size: 13px; width: 100%; min-width: 90px; }
+.tbl tr.hidden-row td { opacity: .5; }
+.tbl img { width: 72px; height: 42px; object-fit: contain; background: #eef1f8; border-radius: 6px; }
+.pill { display: inline-block; background: #00cec9; color: #fff; font-weight: 800; font-size: 11px; border-radius: 999px; padding: 1px 8px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c8d6e5; margin-right: 4px; } .dot.on { background: var(--green); box-shadow: 0 0 0 3px rgba(29, 209, 161, .25); }
+.cat-order { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 480px; }
+.cat-order li { display: flex; align-items: center; gap: 8px; background: #f7f8fc; border-radius: 10px; padding: 8px 10px; font-weight: 800; cursor: grab; }
+.cat-order li span { flex: 1; }
+.cat-order li button { border: 0; background: #fff; border-radius: 8px; width: 28px; height: 26px; font-weight: 900; }
+.cat-order li.drag { opacity: .4; }
+.upload.over { outline: 3px dashed var(--pink); outline-offset: -6px; }
+
+/* クイズ・用語集 */
+.quiz-list, .gl-list { display: flex; flex-direction: column; gap: 10px; }
+.q { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; display: grid; grid-template-columns: 1fr; gap: 8px; }
+.q .q-head { display: flex; align-items: center; gap: 10px; }
+.q .q-head b { color: var(--muted); font-size: 12px; }
+.q input, .q textarea { border: 2px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 14px; outline: none; }
+.q input:focus, .q textarea:focus { border-color: var(--pink); }
+.q .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.q .choice { display: flex; align-items: center; gap: 6px; }
+.q .choice input[type="radio"] { accent-color: #10ac84; width: 18px; height: 18px; }
+.q .choice input[type="text"] { flex: 1; }
+.q .choice .x { border: 0; background: #eef1f8; border-radius: 8px; width: 26px; height: 26px; font-weight: 900; }
+.q .q-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gl { display: grid; grid-template-columns: 220px 1fr auto; gap: 8px; align-items: center; background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 8px 12px; }
+.gl input { border: 2px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 14px; outline: none; }
+
+/* 投稿 */
+.post { background: #fff; border-radius: 12px; box-shadow: var(--shadow); padding: 10px 14px; display: flex; gap: 10px; align-items: flex-start; }
+.post .body { flex: 1; font-size: 13px; line-height: 1.6; }
+.post .meta { color: var(--muted); font-size: 12px; font-weight: 700; }
+.post-list { display: flex; flex-direction: column; gap: 8px; }
+.lm-status { background: #2d1b4e; color: #fff; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+.dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+.dl dt { color: var(--muted); font-weight: 700; } .dl dd { margin: 0; font-weight: 800; word-break: break-all; }
+.toasts { position: fixed; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.toast { background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; box-shadow: var(--shadow); animation: tin .25s; }
+.toast.ok { background: #10ac84; } .toast.ng { background: #b71540; }
+@keyframes tin { from { transform: translateX(20px); opacity: 0; } }
+.dist { display: flex; gap: 4px; align-items: flex-end; height: 60px; margin-top: 6px; }
+.dist div { flex: 1; background: linear-gradient(180deg, #ffc048, #ff9f43); border-radius: 6px 6px 0 0; position: relative; min-height: 2px; }
+.dist div span { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 800; }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; } .side { position: static; height: auto; } .grid2 { grid-template-columns: 1fr; } .form { grid-template-columns: 1fr; } .main { padding: 16px; } }
+</style>
+</head>
+<body>
+<!-- ログイン -->
+<section id="login" class="login hidden">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="oz-logo"><span>OZ</span></div>
+    <h1>会場 管理者画面</h1>
+    <p class="muted">会場の管理者アカウント（既定 <code>admin</code>）、または管理者権限を持つ社員IDでログインします。</p>
+    <label>ログインID<input id="lg-id" autocomplete="username" placeholder="admin" required></label>
+    <label>パスワード<input id="lg-pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary big" type="submit">ログイン</button>
+    <div id="lg-msg" class="msg"></div>
+    <a class="back" href="/">← 会場へ戻る</a>
+  </form>
+</section>
+
+<!-- 管理画面 -->
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="brand"><div class="oz-logo small"><span>OZ</span></div><div><b>管理者画面</b><small id="brand-sub">改善アイテム展示会</small></div></div>
+    <nav id="nav">
+      <button data-sec="overview" class="active">📊 概要</button>
+      <button data-sec="event">🏷 会場の基本情報</button>
+      <button data-sec="features">🧩 機能の ON / OFF</button>
+      <button data-sec="points">🪙 改善ポイントの配点</button>
+      <button data-sec="panels">🖼 展示パネル</button>
+      <button data-sec="layout">🗺 配置・見た目</button>
+      <button data-sec="quiz">❓ 改善クイズ</button>
+      <button data-sec="glossary">📖 改善用語集</button>
+      <button data-sec="participants">👥 参加者</button>
+      <button data-sec="content">💬 投稿の管理</button>
+      <button data-sec="live">📣 お知らせ</button>
+      <button data-sec="security">🛡 セキュリティ体験</button>
+      <button data-sec="data">💾 データ</button>
+      <button data-sec="account">🔐 管理者アカウント</button>
+    </nav>
+    <div class="side-foot">
+      <a href="/" target="_blank" rel="noopener" class="btn small">会場を開く ↗</a>
+      <button id="btn-logout" class="btn small ghost" type="button">ログアウト</button>
+      <div class="who" id="who"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="warnings" class="warnings hidden"></div>
+
+    <!-- 概要 -->
+    <section id="sec-overview" class="sec">
+      <h2>概要</h2>
+      <div class="cards" id="ov-cards"></div>
+      <div class="grid2">
+        <div class="card"><h3>ベスト改善賞 投票ランキング</h3><div id="ov-rank"></div></div>
+        <div class="card"><h3>活動ログ</h3><ul class="log" id="ov-log"></ul></div>
+      </div>
+    </section>
+
+    <!-- 会場の基本情報 -->
+    <section id="sec-event" class="sec hidden">
+      <h2>会場の基本情報</h2>
+      <p class="muted">入口・ゲートの看板・HUD・ヘルプに表示されます。保存すると接続中の参加者にもすぐ反映されます。</p>
+      <form id="form-event" class="form" data-section="event">
+        <label>イベント名<input name="title" maxlength="120"></label>
+        <label>サブタイトル<input name="subtitle" maxlength="120"></label>
+        <label>回次・年度（例：2026 / 第12回）<input name="edition" maxlength="120"></label>
+        <label>主催（事務局名）<input name="organizer" maxlength="120"></label>
+        <label>ゲートの英字表記<input name="gate_text" maxlength="40"></label>
+        <label>ロゴの文字（広場の立体文字・ゲート・画面左上の丸）<input name="logo" maxlength="8" placeholder="OZ"></label>
+        <p class="fine wide">英字 4 文字までなら広場に立体文字で浮かびます。それより長い文字や日本語は看板の文字になります。</p>
+        <label class="wide">入口のあいさつ文<textarea name="welcome" rows="3" maxlength="400"></textarea></label>
+        <label class="wide">常時表示のお知らせ（空欄で非表示）<input name="notice" maxlength="200" placeholder="例：いいねシールは 15:00 まで"></label>
+        <label>コミュニティの名前（改善相談の島の参加登録カード）<input name="colab_name" maxlength="40" placeholder="RobinsonColab"></label>
+        <label class="wide">参加登録カードの説明文<textarea name="colab_text" rows="2" maxlength="400"></textarea></label>
+        <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="event">初期値に戻す</button></div>
+      </form>
+    </section>
+
+    <!-- 機能 -->
+    <section id="sec-features" class="sec hidden">
+      <h2>機能の ON / OFF</h2>
+      <p class="muted">OFF にしたゾーンは 3D 会場から消え、ドックのボタンも隠れます。いいねシール・改善相談・コメント・アンケートの「受付」はここで締め切れます。</p>
+      <form id="form-features" class="form toggles" data-section="features">
+        <h3>ゾーン</h3>
+        <label class="tg"><input type="checkbox" name="quiz"><span>改善クイズ</span></label>
+        <label class="tg"><input type="checkbox" name="vote"><span>いいね投票（いいねシールのランキングボード・結果発表）</span></label>
+        <label class="tg"><input type="checkbox" name="ideas"><span>改善相談（アイデア・相談の投稿。OFF にすると島ごと消えます）</span></label>
+        <label class="tg"><input type="checkbox" name="lounge"><span>改善人財ラウンジ（できます・やりたい・困っています のカード）</span></label>
+        <label class="tg"><input type="checkbox" name="shop"><span>ポイント交換所</span></label>
+        <label class="tg"><input type="checkbox" name="security"><span>セキュリティ本部（稼働状況・侵害シミュレーション）</span></label>
+        <label class="tg"><input type="checkbox" name="survey"><span>アンケートコーナー（OFF にすると島ごと消えます）</span></label>
+        <h3>受付</h3>
+        <label class="tg"><input type="checkbox" name="likes"><span>いいねシールを受け付ける（締め切ってもランキングは見えます）</span></label>
+        <label class="tg"><input type="checkbox" name="comments"><span>コメントを受け付ける</span></label>
+        <label class="tg"><input type="checkbox" name="colab"><span>RobinsonColab の参加登録を受け付ける（改善相談の島に出ます）</span></label>
+        <h3>改善ポイント</h3>
+        <label class="tg"><input type="checkbox" name="points"><span>改善ポイント機能（OFF にすると付与も表示もしません。交換所の島も消えます）</span></label>
+        <h3>会場の演出</h3>
+        <label class="tg"><input type="checkbox" name="gate"><span>入場ゲートの演出（ゲートの外に現れ、くぐると会場が開く）</span></label>
+        <label class="tg"><input type="checkbox" name="sound"><span>入場時の効果音</span></label>
+        <label class="tg"><input type="checkbox" name="chat"><span>会場チャット</span></label>
+        <label class="tg"><input type="checkbox" name="activity"><span>行動の実況（「●●が、○○にいいねシールを貼りました」のように参加者の操作を会場チャットに流す）</span></label>
+        <label class="tg"><input type="checkbox" name="npc_chat"><span>NPC のおしゃべり</span></label>
+        <label class="tg"><input type="checkbox" name="quiz_ranking"><span>改善クイズのランキング掲示板（クイズ島の看板とクイズ画面に上位者を表示）</span></label>
+        <label class="tg"><input type="checkbox" name="lm_event"><span>セキュリティ侵害シミュレーション（乗っ取り AI の襲来）を許可</span></label>
+        <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="features">初期値に戻す</button></div>
+      </form>
+    </section>
+
+    <!-- ポイント -->
+    <section id="sec-points" class="sec hidden">
+      <h2>改善ポイントの配点</h2>
+      <p class="muted">保存するとそれ以降の加点に反映されます（すでに付与したポイントは変わりません）。</p>
+      <form id="form-points" class="form nums" data-section="points">
+        <label>初期ポイント<input type="number" name="initial" min="0" max="100000"></label>
+        <label>パネル初回閲覧（スタンプ）<input type="number" name="view" min="0" max="100000"></label>
+        <label>いいねシールを貼る（パネルごと 1 回）<input type="number" name="like" min="0" max="100000"></label>
+        <label>コメント（パネルごと 1 回）<input type="number" name="comment" min="0" max="100000"></label>
+        <label>改善相談の投稿<input type="number" name="idea" min="0" max="100000"></label>
+        <label>アンケート回答<input type="number" name="survey" min="0" max="100000"></label>
+        <label>クイズ正解（1 問）<input type="number" name="quiz_correct" min="0" max="100000"></label>
+        <label>クイズ全問正解ボーナス<input type="number" name="quiz_perfect" min="0" max="100000"></label>
+        <label>カテゴリ制覇ボーナス<input type="number" name="category" min="0" max="100000"></label>
+        <label>全パネル制覇ボーナス<input type="number" name="all_panels" min="0" max="100000"></label>
+        <label>ラウンジに初めてカードを出す<input type="number" name="card" min="0" max="100000"></label>
+        <label>不審な通知の報告・セキュリティクイズ正解<input type="number" name="security" min="0" max="100000"></label>
+        <label>RobinsonColab に参加登録<input type="number" name="colab" min="0" max="100000"></label>
+        <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="points">初期値に戻す</button></div>
+      </form>
+      <h3>上限</h3>
+      <form id="form-limits" class="form nums" data-section="limits">
+        <label>1 人が貼れるいいねシールの枚数<input type="number" name="stickers" min="1" max="20"></label>
+        <label>クイズの出題数<input type="number" name="quiz_length" min="1" max="30"></label>
+        <label>ポイントが付く改善相談の投稿数<input type="number" name="idea_rewards" min="0" max="50"></label>
+        <label>コメントの最大文字数<input type="number" name="comment_max" min="20" max="1000"></label>
+        <label>チャットの最大文字数<input type="number" name="chat_max" min="20" max="500"></label>
+        <label>クイズのランキングに載せる人数<input type="number" name="ranking_size" min="3" max="50"></label>
+        <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="limits">初期値に戻す</button></div>
+      </form>
+    </section>
+
+    <!-- 展示パネル -->
+    <section id="sec-panels" class="sec hidden">
+      <h2>展示パネル</h2>
+      <div class="card upload" id="upload-box">
+        <h3>PDF を追加</h3>
+        <p class="muted">ここに PDF をドラッグ＆ドロップするか、ファイルを選びます（複数可、1 ファイル 60MB まで）。カテゴリはサブフォルダ名になります。</p>
+        <div class="row">
+          <label>カテゴリ<input id="up-cat" list="cat-list" placeholder="例：製造" maxlength="40"><datalist id="cat-list"></datalist></label>
+          <input id="up-file" type="file" accept="application/pdf" multiple>
+          <button id="up-btn" class="btn primary" type="button">アップロード</button>
+          <button id="rescan-btn" class="btn ghost" type="button">フォルダを再読み込み</button>
+        </div>
+        <div id="up-msg" class="msg"></div>
+        <p class="fine" id="panels-dir"></p>
+      </div>
+      <div class="card">
+        <h3>カテゴリの並び順</h3>
+        <p class="muted">会場では、この順にリング上へ並びます（入口の右側から時計回り）。ドラッグまたは ↑↓ で並べ替え。</p>
+        <ul id="cat-order" class="cat-order"></ul>
+        <button id="cat-save" class="btn small primary" type="button">並び順を保存</button>
+      </div>
+      <div class="card">
+        <h3>パネル一覧 <small id="panels-count" class="muted"></small></h3>
+        <div class="row"><input id="panel-search" type="search" placeholder="検索（タイトル・チーム・カテゴリ）"></div>
+        <div class="table-wrap"><table class="tbl" id="panels-table"><thead><tr><th></th><th>タイトル</th><th>カテゴリ</th><th>チーム</th><th>💬</th><th>★シール</th><th>閲覧</th><th>表示</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 配置 -->
+    <section id="sec-layout" class="sec hidden">
+      <h2>配置・見た目</h2>
+      <form id="form-layout" class="form nums" data-section="layout">
+        <label class="wide">パネルの配置方式
+          <select name="mode"><option value="sphere">球面配置 — 広場を囲む球面に小島を立体的に散らす（推奨）</option><option value="islands">小島配置 — 展示ごとの島を水平に散らす</option><option value="rings">リング配置 — 中央広場を囲む同心円</option><option value="hall">ホール配置 — 1 か所に格子状（旧方式）</option></select>
+        </label>
+        <label>球面の半径（球面配置）<input type="number" name="shell_radius" min="1600" max="3200"></label>
+        <label>小島の間隔（小島配置）<input type="number" name="island_spacing" min="450" max="1000"></label>
+        <label>内側の半径（小島配置の内側／最初のリング）<input type="number" name="first_radius" min="700" max="2200"></label>
+        <label>リングの間隔<input type="number" name="ring_spacing" min="380" max="900"></label>
+        <label>パネルの間隔（弧の長さ）<input type="number" name="board_gap" min="280" max="600"></label>
+        <label>外側のリングほど高くする（1 リングあたり）<input type="number" name="rise" min="0" max="400"></label>
+        <label>1 階層あたりのリング数<input type="number" name="rings_per_level" min="1" max="6"></label>
+        <label>階層の高さ（リングが足りないとき上に積む）<input type="number" name="level_height" min="400" max="1200"></label>
+        <label>基準の高さ<input type="number" name="base_y" min="-400" max="600"></label>
+        <label>入口の大通りの幅（片側）<input type="number" name="avenue_half_width" min="300" max="900"></label>
+        <div class="row"><button class="btn primary" type="submit">保存して配置し直す</button><button class="btn ghost" type="button" data-reset="layout">初期値に戻す</button></div>
+      </form>
+      <h3>ワールド</h3>
+      <form id="form-world" class="form nums" data-section="world">
+        <label>NPC（にぎやかし）の人数<input type="number" name="npc_count" min="0" max="120"></label>
+        <label class="tg"><input type="checkbox" name="whales"><span>クジラ（3 頭。会場の上層を回遊）</span></label>
+        <label class="wide">クジラの名前（3 頭分を「、」で区切る）<input type="text" name="whale_names" maxlength="60" placeholder="ジョン、ヨーコ、ナナ"></label>
+        <label class="tg"><input type="checkbox" name="crowd"><span>遠景の群衆・光の点</span></label>
+        <label class="tg"><input type="checkbox" name="structures"><span>浮遊する建造物</span></label>
+        <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="world">初期値に戻す</button></div>
+      </form>
+    </section>
+
+    <!-- クイズ -->
+    <section id="sec-quiz" class="sec hidden">
+      <h2>改善クイズ</h2>
+      <p class="muted">問題文・選択肢（2〜6 個）・正解・解説を編集します。出題数は「配点 → 上限」で変更できます。<span id="quiz-src" class="fine"></span></p>
+      <div class="row"><button id="quiz-add" class="btn small" type="button">＋ 問題を追加</button><button id="quiz-save" class="btn small primary" type="button">すべて保存</button><button id="quiz-reset" class="btn small ghost" type="button">初期の問題に戻す</button><button id="quiz-export" class="btn small ghost" type="button">JSON を書き出す</button><label class="btn small ghost">JSON を読み込む<input id="quiz-import" type="file" accept="application/json" hidden></label></div>
+      <div id="quiz-list" class="quiz-list"></div>
+    </section>
+
+    <!-- 用語集 -->
+    <section id="sec-glossary" class="sec hidden">
+      <h2>改善用語集</h2>
+      <div class="row"><button id="gl-add" class="btn small" type="button">＋ 用語を追加</button><button id="gl-save" class="btn small primary" type="button">保存する</button></div>
+      <div id="gl-list" class="gl-list"></div>
+    </section>
+
+    <!-- 参加者 -->
+    <section id="sec-participants" class="sec hidden">
+      <h2>参加者</h2>
+      <p class="muted">社員IDはサーバーに保存していません（ハッシュ化したキーと別名だけ）。ポイントの付与・減算は「調整」から（表彰ボーナスなどに）。別名と見た目は本人が後から変えられないので、変更が必要なときは「キャラ再作成」で次回入場時に作り直してもらいます。</p>
+      <div class="row"><input id="pt-search" type="search" placeholder="別名で検索"><button id="pt-reload" class="btn small ghost" type="button">更新</button></div>
+      <div class="table-wrap"><table class="tbl" id="pt-table"><thead><tr><th>状態</th><th>別名</th><th>改善ポイント</th><th>閲覧</th><th>★シール</th><th>相談</th><th>アンケ</th><th>ラウンジ</th><th>Colab</th><th>クイズ</th><th>初回</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- 投稿 -->
+    <section id="sec-content" class="sec hidden">
+      <h2>投稿の管理</h2>
+      <div class="tabs" id="content-tabs"><button data-tab="comments" class="active">コメント</button><button data-tab="ideas">改善相談</button><button data-tab="survey">アンケート</button><button data-tab="cards">ラウンジのカード</button><button data-tab="colab">RobinsonColab 参加希望</button></div>
+      <div id="content-body"></div>
+    </section>
+
+    <!-- お知らせ・イベント -->
+    <section id="sec-live" class="sec hidden">
+      <h2>お知らせ</h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>全員にお知らせを配信</h3>
+          <p class="muted">画面上部のバナーとトースト、チャット欄に表示されます。</p>
+          <form id="form-announce" class="form">
+            <label class="wide">内容<input name="text" maxlength="200" placeholder="例：表彰式を 15:00 からセントラルプラザで行います" required></label>
+            <label>種類<select name="kind"><option value="info">お知らせ（青）</option><option value="ok">おめでとう（緑）</option><option value="alert">注意（赤）</option></select></label>
+            <label>表示秒数<input type="number" name="seconds" min="3" max="600" value="20"></label>
+            <div class="row"><button class="btn primary" type="submit">配信する</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>会場チャット</h3>
+          <div class="row"><button id="chat-clear" class="btn small ghost" type="button">チャット履歴を消去</button></div>
+          <h4>NPC のつぶやき（1 行に 1 つ。保存するとすぐ入れ替わります）</h4>
+          <form id="form-chat" class="form" data-section="chat">
+            <label class="wide">ふだんのつぶやき<textarea name="npc_phrases" rows="7" maxlength="4000"></textarea></label>
+            <label class="wide">侵害シミュレーション中のつぶやき<textarea name="lm_phrases" rows="4" maxlength="4000"></textarea></label>
+            <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="chat">初期値に戻す</button></div>
+          </form>
+        </div>
+        <div class="card" style="grid-column: 1 / -1">
+          <h3>🏆 結果発表（表彰式）</h3>
+          <p class="muted">いいねシールの多い順に発表します。発表すると、会場にいる全員の画面に表彰式（下位から順にめくる演出）が出て、広場の看板に受賞作の横断幕が掛かります。発表後に入った人にも横断幕と事務局の「結果発表」タブで見えます。取り下げると消えます。</p>
+          <div id="awards-status" class="lm-status"></div>
+          <div class="grid2">
+            <div>
+              <h4>いまのいいねシール ランキング（上位 10）</h4>
+              <div id="awards-preview" class="muted">読み込み中…</div>
+            </div>
+            <form id="form-awards" class="form">
+              <label>発表する順位<select name="top"><option value="1">1 位のみ</option><option value="3" selected>3 位まで</option><option value="5">5 位まで</option></select></label>
+              <label class="wide">メッセージ（任意）<input name="message" maxlength="300" placeholder="例：たくさんの投票ありがとうございました。受賞チームは壇上へ！"></label>
+              <label class="wide">特別賞（任意・1 行に 1 つ「賞名｜パネルのタイトル」）<textarea name="special" rows="3" placeholder="審査員特別賞｜請求書 PDF の明細を自動抽出&#10;アイデア賞｜電子ペーパーの「今日の予定」ボード"></textarea></label>
+              <div class="row"><button class="btn primary" type="submit">発表する</button><button id="awards-unpublish" class="btn ghost" type="button">取り下げる</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- セキュリティ体験 -->
+    <section id="sec-security" class="sec hidden">
+      <h2>セキュリティ体験（侵害シミュレーション）</h2>
+      <p class="muted">アカウントを乗っ取る AI が会場に侵入し、参加者に近づいて<b>セキュリティクイズ</b>を出します。制限時間内に正解すれば乗っ取られず（しばらく近づかれません）、間違えるか答えないと乗っ取られます。偽の通知をクリックした人も乗っ取られます。乗っ取られた人は<b>拘束時間</b>のあいだ AI から離れられず操作もできず、名前をかたった投稿がされ、改善ポイントが流出します（終了時に戻します）。時間が来ると「セキュリティで大事なこと」が表示され、「理解しました」を押すと解放されます。終了後は全員の画面にふりかえりが表示されます。</p>
+      <div class="grid2">
+        <div class="card danger">
+          <h3>シミュレーションの開始・終了</h3>
+          <div id="lm-status" class="lm-status"></div>
+          <form id="form-lm" class="form">
+            <label>制限時間（秒）<input type="number" name="duration" min="60" max="1800" value="420"></label>
+            <label>乗っ取り AI の HP<input type="number" name="hp" min="10" max="1000" value="100" data-setting="lm.hp"></label>
+            <div class="row"><button class="btn danger" type="submit">侵入を開始</button><button id="lm-stop" class="btn ghost" type="button">強制復旧（終了してふりかえりを表示）</button></div>
+          </form>
+          <p class="fine">報告 1 回で 8、接触クイズ・ドリルの正解 1 回で 12 のダメージ。HP 100 なら参加者の正しい対応が合計 10 回ほどで復旧します。</p>
+        </div>
+        <div class="card">
+          <h3>演出の内容</h3>
+          <form id="form-security-toggles" class="form toggles" data-section="security">
+            <label class="tg"><input type="checkbox" name="phishing"><span>偽の通知（フィッシング）を全員に配る</span></label>
+            <label class="tg"><input type="checkbox" name="spread"><span>パスワード使い回しからの拡散（25〜40 秒ごとに参加者 1 人をねらって近づき、接触クイズを出す）</span></label>
+            <label class="tg"><input type="checkbox" name="drain"><span>乗っ取られた人の改善ポイントが流出する</span></label>
+            <label class="tg"><input type="checkbox" name="impersonate"><span>乗っ取られた人の名前でなりすまし投稿</span></label>
+            <div class="row"><button class="btn primary" type="submit">保存する</button></div>
+          </form>
+        </div>
+      </div>
+      <div class="card">
+        <h3>文面</h3>
+        <form id="form-security" class="form" data-section="security">
+          <label>悪役（乗っ取り AI）の名前 — 会場の表示・通知・ふりかえりに使われます（既定：ラブマシーン）<input name="villain" maxlength="20" placeholder="ラブマシーン"></label>
+          <label>偽の通知のタイトル<input name="phish_title" maxlength="60"></label>
+          <label class="wide">偽の通知の本文<textarea name="phish_text" rows="2" maxlength="300"></textarea></label>
+          <label class="wide">ふりかえりのタイトル<input name="debrief_title" maxlength="60"></label>
+          <label class="wide">ふりかえりの導入文<textarea name="debrief_lead" rows="3" maxlength="600"></textarea></label>
+          <label class="wide">気を付けるポイント（1 行に 1 つ）<textarea name="debrief_points" rows="6" maxlength="1500"></textarea></label>
+          <label class="wide">連絡先・困ったときの案内<input name="contact" maxlength="200"></label>
+          <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="security" data-reset-scope="form">この部分を初期値に戻す</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>接触クイズと拘束・解放</h3>
+        <p class="muted">乗っ取られた人には、拘束時間が過ぎると「セキュリティで大事なこと」が表示され、「理解しました」を押すと解放されます（以後は乗っ取られません）。箇条書きは 1 行に 1 つ。<code>{seconds}</code> は拘束時間に置き換わります。</p>
+        <form id="form-lesson" class="form" data-section="security">
+          <label>乗っ取りの拘束時間（秒）<input type="number" name="hijack_seconds" min="30" max="600"></label>
+          <label>接触クイズの制限時間（秒）<input type="number" name="contact_seconds" min="10" max="120"></label>
+          <label>正解した人に次に接触するまでの間隔（秒）<input type="number" name="safe_seconds" min="20" max="900"></label>
+          <label>左上のバッジ<input name="lesson_badge" maxlength="20"></label>
+          <label class="wide">解放画面のタイトル<input name="lesson_title" maxlength="60"></label>
+          <label class="wide">導入文（シミュレーションだが本物なら深刻、という説明）<textarea name="lesson_lead" rows="3" maxlength="600"></textarea></label>
+          <label>1 列目の見出し<input name="lesson_head_important" maxlength="30"></label>
+          <label>2 列目の見出し<input name="lesson_head_dont" maxlength="30"></label>
+          <label>3 列目の見出し<input name="lesson_head_must" maxlength="30"></label>
+          <label class="wide">1 列目の箇条書き（1 行に 1 つ）<textarea name="lesson_important" rows="4" maxlength="1500"></textarea></label>
+          <label class="wide">2 列目の箇条書き（1 行に 1 つ）<textarea name="lesson_dont" rows="5" maxlength="1500"></textarea></label>
+          <label class="wide">3 列目の箇条書き（1 行に 1 つ）<textarea name="lesson_must" rows="5" maxlength="1500"></textarea></label>
+          <label class="wide">本物ならどうなるか（警告文）<textarea name="lesson_warning" rows="2" maxlength="400"></textarea></label>
+          <label>解放ボタンの文字<input name="lesson_button" maxlength="20"></label>
+          <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="security" data-reset-scope="form">この部分を初期値に戻す</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>ふりかえり画面の細かい文言</h3>
+        <p class="muted">結果画面のバッジ・個人向けの一文・集計の項目名など。<code>{why}</code>（乗っ取られた理由）、<code>{reports}</code>（報告した回数）、<code>{drills}</code>（セキュリティクイズの正解数）、<code>{n}</code>（なりすまし投稿の件数）は、その場の値に置き換わります。空欄にすると初期の文言が使われます。</p>
+        <form id="form-debrief" class="form" data-section="security">
+          <label>バッジ：復旧できたとき<input name="debrief_badge_win" maxlength="20"></label>
+          <label>バッジ：時間切れのとき<input name="debrief_badge_lose" maxlength="20"></label>
+          <label class="wide">乗っ取られて取り戻した人へ<input name="debrief_you_recovered" maxlength="300"></label>
+          <label class="wide">乗っ取られたまま終わった人へ<input name="debrief_you_lost" maxlength="300"></label>
+          <label class="wide">乗っ取られず、報告やドリルで貢献した人へ<input name="debrief_you_active" maxlength="300"></label>
+          <label class="wide">乗っ取られず、何もしなかった人へ<input name="debrief_you_passive" maxlength="300"></label>
+          <label>理由：偽の通知をクリック<input name="reason_phish" maxlength="60"></label>
+          <label>理由：パスワードの使い回し<input name="reason_spread" maxlength="60"></label>
+          <label>理由：セキュリティクイズで危険な対応<input name="reason_drill" maxlength="60"></label>
+          <label>理由：クイズに答えなかった<input name="reason_timeout" maxlength="60"></label>
+          <p class="fine wide">集計の項目名（数字の下に出る説明）</p>
+          <label>乗っ取られた参加者の数<input name="stat_hijacked" maxlength="40"></label>
+          <label>偽の通知をクリックした数<input name="stat_clicks" maxlength="40"></label>
+          <label>不審な通知を報告した数<input name="stat_reports" maxlength="40"></label>
+          <label>セキュリティクイズの正解数<input name="stat_drills" maxlength="40"></label>
+          <label>流出したポイント<input name="stat_stolen" maxlength="40"></label>
+          <label>なりすまし投稿の数<input name="stat_fakes" maxlength="40"></label>
+          <label>解放したアカウントの数<input name="stat_freed" maxlength="40"></label>
+          <label>所要時間<input name="stat_duration" maxlength="40"></label>
+          <label>「気を付けるポイント」の見出し<input name="debrief_points_title" maxlength="40"></label>
+          <label class="wide">なりすまし投稿についての注記<input name="debrief_fakes_note" maxlength="300"></label>
+          <label>閉じるボタンの文字<input name="debrief_close" maxlength="20"></label>
+          <div class="row"><button class="btn primary" type="submit">保存する</button><button class="btn ghost" type="button" data-reset="security" data-reset-scope="form">この部分を初期値に戻す</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- データ -->
+    <section id="sec-data" class="sec hidden">
+      <h2>データ</h2>
+      <div class="card">
+        <h3>エクスポート（CSV / Excel で開けます）</h3>
+        <div class="row export">
+          <a class="btn small" href="/api/admin/export/stickers" data-export>いいねシール ランキング</a>
+          <a class="btn small" href="/api/admin/export/ideas" data-export>改善相談</a>
+          <a class="btn small" href="/api/admin/export/survey" data-export>アンケート</a>
+          <a class="btn small" href="/api/admin/export/quiz" data-export>クイズのランキング</a>
+          <a class="btn small" href="/api/admin/export/lounge" data-export>ラウンジのカード（連絡先つき）</a>
+          <a class="btn small" href="/api/admin/export/comments" data-export>コメント</a>
+          <a class="btn small" href="/api/admin/export/views" data-export>パネル閲覧数</a>
+          <a class="btn small" href="/api/admin/export/participants" data-export>参加者とポイント</a>
+          <a class="btn small" href="/api/admin/export/colab" data-export>RobinsonColab 参加希望（連絡先つき）</a>
+        </div>
+      </div>
+      <div class="card danger">
+        <h3>リセット</h3>
+        <p class="muted">本番前のテストデータを消すときに。元に戻せません。</p>
+        <form id="form-reset" class="form">
+          <label>対象<select name="what">
+            <option value="stickers">いいねシール（ランキング・結果発表）</option><option value="ideas">改善相談</option><option value="survey">アンケート</option><option value="colab">RobinsonColab 参加希望</option>
+            <option value="views">閲覧スタンプとボーナス</option><option value="quiz">クイズの記録・ランキング</option><option value="cards">ラウンジのカード</option><option value="reactions">いいね・コメント</option><option value="chat">チャット履歴</option>
+            <option value="points">全員の改善ポイントを初期値に（アクセサリーも没収）</option><option value="all">すべて</option>
+          </select></label>
+          <label>確認のため RESET と入力<input name="confirm" placeholder="RESET" autocomplete="off"></label>
+          <div class="row"><button class="btn danger" type="submit">リセットする</button></div>
+        </form>
+      </div>
+      <div class="card"><h3>保存場所</h3><ul class="fine" id="data-paths"></ul></div>
+    </section>
+
+    <!-- 管理者アカウント -->
+    <section id="sec-account" class="sec hidden">
+      <h2>管理者アカウント</h2>
+      <div class="card">
+        <h3>パスワードの変更</h3>
+        <p class="muted" id="pw-note"></p>
+        <form id="form-password" class="form">
+          <label>現在のパスワード<input name="current" type="password" autocomplete="current-password" required></label>
+          <label>新しいパスワード（8 文字以上）<input name="new" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>新しいパスワード（確認）<input name="new2" type="password" autocomplete="new-password" minlength="8" required></label>
+          <div class="row"><button class="btn primary" type="submit">変更する</button></div>
+        </form>
+      </div>
+      <div class="card"><h3>認証の状態</h3><dl class="dl" id="auth-info"></dl></div>
+    </section>
+  </main>
+</div>
+<div id="toasts" class="toasts"></div>
+<script>
+/* 管理者画面（/admin）のスクリプト。すべて /api/admin/* を X-OZ-Admin ヘッダ付きで呼ぶ */
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fmtTs = (ts) => { if (!ts) return ''; const d = new Date(ts * 1000); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const num = (n) => Number(n || 0).toLocaleString();
+  const state = { settings: null, defaults: null, panels: null, quiz: null, glossary: null, me: null, contentTab: 'comments', loaded: {} };
+
+  async function api(path, body, method) {
+    const opts = { method: method || (body ? 'POST' : 'GET'), headers: { 'X-OZ-Admin': '1' } };
+    if (body instanceof FormData) opts.body = body;
+    else if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    const res = await fetch(path, opts);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* no body */ }
+    if (res.status === 401 && path !== '/api/auth/login') { showLogin('ログインの有効期限が切れました。もう一度ログインしてください。'); }
+    if (!res.ok) { const err = new Error((data && (data.detail || data.msg)) || `HTTP ${res.status}`); err.status = res.status; throw err; }
+    return data;
+  }
+  function toast(text, kind, ms) { const t = el('div', 'toast' + (kind ? ' ' + kind : ''), text); $('#toasts').append(t); setTimeout(() => t.remove(), ms || 3500); }
+  function busy(form, on) { $$('button', form).forEach((b) => { b.disabled = on; }); }
+
+  // ------------------------------------------------------------ ログイン
+  function showLogin(msg) { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#lg-msg').textContent = msg || ''; $('#lg-msg').className = 'msg ng'; setTimeout(() => $('#lg-id').focus(), 50); }
+  async function boot() {
+    try {
+      const me = await api('/api/auth/me');
+      if (me.authenticated && me.admin) return showApp(me);
+      if (me.authenticated && !me.admin) return showLogin(`社員ID ${me.id_hint} には管理者権限がありません。管理者アカウントでログインしてください。`);
+    } catch (e) { /* fallthrough */ }
+    showLogin('');
+  }
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target; busy(form, true);
+    try {
+      const r = await api('/api/auth/login', { employee_id: $('#lg-id').value.trim(), password: $('#lg-pw').value });
+      if (!r.admin) { $('#lg-msg').textContent = 'この ID には管理者権限がありません。'; $('#lg-msg').className = 'msg ng'; return; }
+      $('#lg-pw').value = '';
+      const me = await api('/api/auth/me');
+      showApp(me);
+    } catch (err) { $('#lg-msg').textContent = err.message; $('#lg-msg').className = 'msg ng'; }
+    finally { busy(form, false); }
+  });
+  $('#btn-logout').addEventListener('click', async () => { try { await api('/api/auth/logout', {}); } catch (e) { /* ignore */ } location.reload(); });
+
+  function showApp(me) {
+    state.me = me;
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#who').textContent = me.local_admin ? `ログイン中：管理者アカウント（${me.id_hint}）` : `ログイン中：社員ID ${me.id_hint}（管理者権限）`;
+    showSection(location.hash.replace('#', '') || 'overview');
+  }
+
+  // ------------------------------------------------------------ ナビゲーション
+  const loaders = { overview: loadOverview, event: loadSettings, features: loadSettings, points: loadSettings, layout: loadSettings, panels: loadPanels, quiz: loadQuiz, glossary: loadGlossary, participants: loadParticipants, content: loadContent, live: loadLive, security: loadSecurity, data: loadData, account: loadAccount };
+  function showSection(id) {
+    if (!loaders[id]) id = 'overview';
+    $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.sec === id));
+    $$('.sec').forEach((s) => s.classList.toggle('hidden', s.id !== 'sec-' + id));
+    location.hash = id;
+    loaders[id]().catch((e) => toast(e.message, 'ng'));
+  }
+  $$('#nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.sec)));
+
+  // ------------------------------------------------------------ 概要
+  async function loadOverview() {
+    const o = await api('/api/admin/overview');
+    const w = $('#warnings'); w.innerHTML = ''; w.classList.toggle('hidden', !o.warnings.length);
+    for (const t of o.warnings) w.append(el('div', null, '⚠ ' + t));
+    $('#brand-sub').textContent = o.event.title;
+    const logo = (o.event.logo || 'OZ').trim() || 'OZ';
+    for (const e of $$('.oz-logo span')) { e.textContent = logo; e.style.fontSize = logo.length > 2 ? `${Math.max(0.3, 2 / logo.length)}em` : ''; }
+    const cards = $('#ov-cards'); cards.innerHTML = '';
+    const st = o.status, k = o.kaizen;
+    const add = (n, l, bad) => { const c = el('div', 'stat' + (bad ? ' bad' : '')); c.append(el('div', 'n', String(n)), el('div', 'l', l)); cards.append(c); };
+    add(st.users_online, 'オンライン'); add(num(o.participants.total), 'ログイン済み参加者'); add(`${o.panels.visible} / ${o.panels.count}`, '公開中パネル');
+    add(num(k.total_stickers), `いいねシール（${k.people} 人）`); add(num(o.panels.comments), 'コメント'); add(num(k.ideas), '改善相談'); add(num(k.colab || 0), 'RobinsonColab 参加希望');
+    add(k.survey.count ? `${k.survey.average} / 5` : '—', `アンケート（${k.survey.count} 件）`); add(num(k.views_total), 'パネル閲覧（延べ）'); add(num(o.participants.points_total), '配布済み改善ポイント');
+    add(st.status, 'セキュリティ侵害シミュレーション', st.status !== '正常');
+    if (o.storage) add(`${(o.storage.bytes / 1024).toFixed(0)} KB`, `参加者データ（SQLite：${o.storage.path.split(/[\/]/).pop()}）`);   // 設定はファイル、参加者の書き込みは SQLite
+    const rank = $('#ov-rank'); rank.innerHTML = '';
+    if (!k.ranking.length) rank.append(el('p', 'muted', 'まだいいねシールは貼られていません。'));
+    else {
+      const t = el('table', 'tbl'); const hd = el('tr'); for (const h of ['順位', 'パネル', 'カテゴリ', '★シール', '閲覧']) hd.append(el('th', null, h)); t.append(hd);
+      k.ranking.slice(0, 12).forEach((r, i) => { const tr = el('tr'); tr.append(el('td', null, String(i + 1)), el('td', null, r.title), el('td', null, r.category), el('td', null, String(r.stickers)), el('td', null, String(r.views))); t.append(tr); });
+      rank.append(t);
+    }
+    const log = $('#ov-log'); log.innerHTML = '';
+    for (const e of (o.log || []).slice().reverse()) { const li = el('li', e.kind); li.append(el('time', null, fmtTs(e.ts)), document.createTextNode(e.text)); log.append(li); }
+    if (!o.log || !o.log.length) log.append(el('li', null, '記録なし。'));
+    state.overview = o;
+  }
+  setInterval(() => { if (!$('#app').classList.contains('hidden') && !$('#sec-overview').classList.contains('hidden')) loadOverview().catch(() => {}); }, 15000);
+
+  // ------------------------------------------------------------ 設定フォーム（event / features / points / limits / layout / world）
+  function fillForm(form, values) {
+    for (const [k, v] of Object.entries(values || {})) {
+      const inp = form.elements[k]; if (!inp) continue;
+      if (inp.type === 'checkbox') inp.checked = !!v; else inp.value = v == null ? '' : v;
+    }
+  }
+  function readForm(form) {
+    const out = {};
+    for (const inp of Array.from(form.elements)) {
+      if (!inp.name) continue;
+      if (inp.type === 'checkbox') out[inp.name] = inp.checked;
+      else if (inp.type === 'number') out[inp.name] = inp.value === '' ? undefined : Number(inp.value);
+      else out[inp.name] = inp.value;
+    }
+    return out;
+  }
+  async function loadSettings(force) {
+    if (state.settings && !force) { applySettingsToForms(); return; }
+    const r = await api('/api/admin/settings');
+    state.settings = r.settings; state.defaults = r.defaults;
+    applySettingsToForms();
+  }
+  function applySettingsToForms() {
+    for (const form of $$('form[data-section]')) fillForm(form, state.settings[form.dataset.section]);
+    const hp = $('#form-lm input[name=hp]'); if (hp && state.settings.lm) hp.value = state.settings.lm.hp;
+    const du = $('#form-lm input[name=duration]'); if (du && state.settings.lm) du.value = state.settings.lm.default_duration;
+  }
+  for (const form of $$('form[data-section]')) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); busy(form, true);
+      try {
+        const r = await api('/api/admin/settings', { settings: { [form.dataset.section]: readForm(form) } }, 'PUT');
+        state.settings = r.settings; applySettingsToForms();
+        const n = Object.values(r.changed || {}).reduce((a, s) => a + Object.keys(s).length, 0);
+        toast(n ? `保存しました（${n} 項目を変更）。参加者の画面にも反映されます。` : '変更はありませんでした。', 'ok');
+        if (form.dataset.section === 'layout') setTimeout(() => loadPanels(true).catch(() => {}), 500);
+      } catch (err) { toast(err.message, 'ng'); } finally { busy(form, false); }
+    });
+  }
+  $$('button[data-reset]').forEach((b) => b.addEventListener('click', async () => {
+    // data-reset-scope="form" のボタンは、そのフォームにある項目だけを初期値に戻す（ほかの設定はそのまま）
+    const form = b.dataset.resetScope === 'form' ? b.closest('form') : null;
+    const keys = form ? Array.from(form.elements).filter((i) => i.name).map((i) => i.name) : undefined;
+    if (!confirm(keys ? 'この部分の文言を初期値に戻しますか？（ほかの設定は変わりません）' : 'このセクションを初期値に戻しますか？')) return;
+    try { const r = await api('/api/admin/settings/reset', { section: b.dataset.reset, keys }); state.settings = r.settings; applySettingsToForms(); toast(keys ? `${keys.length} 項目を初期値に戻しました。` : '初期値に戻しました。', 'ok'); }
+    catch (err) { toast(err.message, 'ng'); }
+  }));
+
+  // ------------------------------------------------------------ 展示パネル
+  async function loadPanels(force) {
+    const d = await api('/api/admin/panels');
+    state.panels = d;
+    $('#panels-count').textContent = `（公開 ${d.visible} / 全 ${d.count} 枚）`;
+    $('#panels-dir').textContent = `保存先：${d.dir}　${d.available ? '' : '※ PyMuPDF が無いためサムネイルは出ません'}`;
+    const dl = $('#cat-list'); dl.innerHTML = ''; for (const c of d.categories) { const o = el('option'); o.value = c; dl.append(o); }
+    renderCatOrder(d);
+    renderPanelsTable();
+  }
+  function renderCatOrder(d) {
+    const ul = $('#cat-order'); ul.innerHTML = '';
+    const order = [...d.category_order.filter((c) => d.categories.includes(c)), ...d.categories.filter((c) => !d.category_order.includes(c))];
+    order.forEach((c, i) => {
+      const li = el('li'); li.draggable = true; li.dataset.cat = c;
+      const up = el('button', null, '↑'), dn = el('button', null, '↓');
+      up.type = 'button'; dn.type = 'button'; up.disabled = i === 0; dn.disabled = i === order.length - 1;
+      up.addEventListener('click', () => { ul.insertBefore(li, li.previousElementSibling); refreshArrows(); });
+      dn.addEventListener('click', () => { ul.insertBefore(li.nextElementSibling, li); refreshArrows(); });
+      li.append(el('span', null, `${i + 1}. ${c}`), up, dn);
+      li.addEventListener('dragstart', () => li.classList.add('drag')); li.addEventListener('dragend', () => { li.classList.remove('drag'); refreshArrows(); });
+      li.addEventListener('dragover', (e) => { e.preventDefault(); const dragging = $('.drag', ul); if (dragging && dragging !== li) { const r = li.getBoundingClientRect(); ul.insertBefore(dragging, e.clientY < r.top + r.height / 2 ? li : li.nextSibling); } });
+      ul.append(li);
+    });
+    function refreshArrows() { $$('li', ul).forEach((l, i, a) => { l.querySelector('span').textContent = `${i + 1}. ${l.dataset.cat}`; l.querySelectorAll('button')[0].disabled = i === 0; l.querySelectorAll('button')[1].disabled = i === a.length - 1; }); }
+  }
+  $('#cat-save').addEventListener('click', async () => {
+    const order = $$('#cat-order li').map((l) => l.dataset.cat);
+    try { await api('/api/admin/panels/categories', { order }, 'PUT'); toast('カテゴリの並び順を保存しました。会場の配置も更新されます。', 'ok'); loadPanels(true); } catch (e) { toast(e.message, 'ng'); }
+  });
+  function renderPanelsTable() {
+    const d = state.panels; if (!d) return;
+    const q = ($('#panel-search').value || '').trim().toLowerCase();
+    const tb = $('#panels-table tbody'); tb.innerHTML = '';
+    const list = d.panels.filter((p) => !q || `${p.title} ${p.team} ${p.category} ${p.file}`.toLowerCase().includes(q));
+    if (!list.length) { const tr = el('tr'); const td = el('td', 'muted', d.count ? '該当なし' : 'まだパネルがありません。上の「PDF を追加」から登録してください。'); td.colSpan = 9; tr.append(td); tb.append(tr); return; }
+    for (const p of list) {
+      const tr = el('tr', p.hidden ? 'hidden-row' : '');
+      const th = el('td'); if (d.available) { const img = el('img'); img.loading = 'lazy'; img.src = `/panels/${p.id}/page/0?thumb=1&v=${p.ver}`; img.alt = ''; th.append(img); } tr.append(th);
+      const title = el('input'); title.value = p.title; title.title = p.file;
+      const cat = el('input'); cat.value = p.category; cat.setAttribute('list', 'cat-list');
+      const team = el('input'); team.value = p.team || '';
+      const tdT = el('td'); tdT.append(title, el('div', 'fine', p.file)); tr.append(tdT);
+      const tdC = el('td'); tdC.append(cat); tr.append(tdC);
+      const tdM = el('td'); tdM.append(team); tr.append(tdM);
+      tr.append(el('td', null, String(p.comments)), el('td', null, String(p.stickers || 0)), el('td', null, String(p.views || 0)));
+      const vis = el('input'); vis.type = 'checkbox'; vis.checked = !p.hidden; vis.title = '会場に表示する'; const tdV = el('td'); tdV.append(vis); tr.append(tdV);
+      const act = el('td'); const save = el('button', 'btn small primary', '保存'); save.type = 'button';
+      save.addEventListener('click', async () => {
+        try { await api(`/api/admin/panels/${p.id}`, { title: title.value, category: cat.value, team: team.value, hidden: !vis.checked }, 'PUT'); toast(`「${title.value}」を保存しました。`, 'ok'); loadPanels(true); }
+        catch (e) { toast(e.message, 'ng'); }
+      });
+      const desc = el('button', 'btn small ghost', '説明'); desc.type = 'button'; desc.title = '一言説明を編集';
+      desc.addEventListener('click', async () => { const t = prompt(`「${p.title}」の一言説明（ビューアに表示）`, p.desc || ''); if (t === null) return; try { await api(`/api/admin/panels/${p.id}`, { desc: t }, 'PUT'); toast('説明を保存しました。', 'ok'); loadPanels(true); } catch (e) { toast(e.message, 'ng'); } });
+      const del = el('button', 'btn small ghost', '削除'); del.type = 'button';
+      del.addEventListener('click', async () => { if (!confirm(`「${p.title}」を会場から外しますか？\nファイルは panels/.trash に移動します（完全には消えません）。`)) return; try { const r = await api(`/api/admin/panels/${p.id}`, null, 'DELETE'); toast(r.msg, 'ok'); loadPanels(true); } catch (e) { toast(e.message, 'ng'); } });
+      act.append(save, desc, del); tr.append(act);
+      tb.append(tr);
+    }
+  }
+  $('#panel-search').addEventListener('input', renderPanelsTable);
+  $('#rescan-btn').addEventListener('click', async () => { try { const r = await api('/api/admin/panels/rescan', {}); toast(r.msg, 'ok'); loadPanels(true); } catch (e) { toast(e.message, 'ng'); } });
+  async function upload(files) {
+    if (!files || !files.length) { toast('PDF ファイルを選んでください。', 'ng'); return; }
+    const fd = new FormData(); fd.append('category', $('#up-cat').value.trim());
+    for (const f of files) fd.append('file', f, f.name);
+    $('#up-msg').textContent = `${files.length} 件をアップロード中…`; $('#up-msg').className = 'msg';
+    try { const r = await api('/api/admin/panels/upload', fd); $('#up-msg').textContent = r.msg; $('#up-msg').className = 'msg ' + (r.ok ? 'ok' : 'ng'); $('#up-file').value = ''; loadPanels(true); }
+    catch (e) { $('#up-msg').textContent = e.message; $('#up-msg').className = 'msg ng'; }
+  }
+  $('#up-btn').addEventListener('click', () => upload($('#up-file').files));
+  const box = $('#upload-box');
+  for (const ev of ['dragenter', 'dragover']) box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.add('over'); });
+  for (const ev of ['dragleave', 'drop']) box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.remove('over'); });
+  box.addEventListener('drop', (e) => upload(Array.from(e.dataTransfer.files).filter((f) => /\.pdf$/i.test(f.name))));
+
+  // ------------------------------------------------------------ クイズ
+  async function loadQuiz() {
+    const d = await api('/api/admin/quiz');
+    state.quiz = d.questions.map((q) => ({ q: q.q, choices: [...q.choices], answer: q.answer, exp: q.exp || '' }));
+    $('#quiz-src').textContent = d.source === 'default' ? '（現在は組み込みの初期問題）' : `（${d.file} から読み込み）`;
+    renderQuiz();
+  }
+  function renderQuiz() {
+    const root = $('#quiz-list'); root.innerHTML = '';
+    state.quiz.forEach((q, i) => {
+      const card = el('div', 'q');
+      const head = el('div', 'q-head'); head.append(el('b', null, `第 ${i + 1} 問`));
+      const qi = el('input'); qi.value = q.q; qi.placeholder = '問題文'; qi.maxLength = 200; qi.addEventListener('input', () => { q.q = qi.value; }); head.append(qi);
+      card.append(head);
+      const ch = el('div', 'choices');
+      const drawChoices = () => {
+        ch.innerHTML = '';
+        q.choices.forEach((c, j) => {
+          const row = el('div', 'choice');
+          const r = el('input'); r.type = 'radio'; r.name = `ans${i}`; r.checked = q.answer === j; r.title = '正解'; r.addEventListener('change', () => { q.answer = j; });
+          const t = el('input'); t.type = 'text'; t.value = c; t.placeholder = `選択肢 ${'ABCDEF'[j]}`; t.maxLength = 80; t.addEventListener('input', () => { q.choices[j] = t.value; });
+          const x = el('button', 'x', '×'); x.type = 'button'; x.disabled = q.choices.length <= 2; x.addEventListener('click', () => { q.choices.splice(j, 1); if (q.answer >= q.choices.length) q.answer = 0; drawChoices(); });
+          row.append(r, t, x); ch.append(row);
+        });
+      };
+      drawChoices(); card.append(ch);
+      const ex = el('input'); ex.value = q.exp; ex.placeholder = '解説（正解後に表示）'; ex.maxLength = 300; ex.addEventListener('input', () => { q.exp = ex.value; }); card.append(ex);
+      const foot = el('div', 'q-foot');
+      const addc = el('button', 'btn small ghost', '＋ 選択肢'); addc.type = 'button'; addc.disabled = q.choices.length >= 6; addc.addEventListener('click', () => { q.choices.push(''); renderQuiz(); });
+      const del = el('button', 'btn small ghost', 'この問題を削除'); del.type = 'button'; del.addEventListener('click', () => { state.quiz.splice(i, 1); renderQuiz(); });
+      foot.append(addc, del); card.append(foot);
+      root.append(card);
+    });
+    if (!state.quiz.length) root.append(el('p', 'muted', '問題がありません。「＋ 問題を追加」から作成してください。'));
+  }
+  $('#quiz-add').addEventListener('click', () => { state.quiz.push({ q: '', choices: ['', '', '', ''], answer: 0, exp: '' }); renderQuiz(); window.scrollTo(0, document.body.scrollHeight); });
+  $('#quiz-save').addEventListener('click', async () => { try { const r = await api('/api/admin/quiz', { questions: state.quiz }, 'PUT'); toast(r.msg, 'ok'); loadQuiz(); } catch (e) { toast(e.message, 'ng'); } });
+  $('#quiz-reset').addEventListener('click', async () => { if (!confirm('クイズを初期の問題に戻しますか？ 編集した問題は消えます。')) return; try { const r = await api('/api/admin/quiz/reset', {}); toast(r.msg, 'ok'); loadQuiz(); } catch (e) { toast(e.message, 'ng'); } });
+  $('#quiz-export').addEventListener('click', () => { const blob = new Blob([JSON.stringify(state.quiz, null, 1)], { type: 'application/json' }); const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  $('#quiz-import').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const qs = JSON.parse(await f.text()); if (!Array.isArray(qs)) throw new Error('配列ではありません'); state.quiz = qs.map((q) => ({ q: String(q.q || ''), choices: (q.choices || []).map(String), answer: Number(q.answer || 0), exp: String(q.exp || '') })); renderQuiz(); toast(`${qs.length} 問を読み込みました。「すべて保存」で確定します。`, 'ok'); }
+    catch (err) { toast('JSON を読み込めません：' + err.message, 'ng'); }
+    e.target.value = '';
+  });
+
+  // ------------------------------------------------------------ 用語集
+  async function loadGlossary() { const d = await api('/api/admin/glossary'); state.glossary = d.glossary.map((g) => ({ term: g.term, desc: g.desc })); renderGlossary(); }
+  function renderGlossary() {
+    const root = $('#gl-list'); root.innerHTML = '';
+    state.glossary.forEach((g, i) => {
+      const row = el('div', 'gl');
+      const t = el('input'); t.value = g.term; t.placeholder = '用語'; t.maxLength = 60; t.addEventListener('input', () => { g.term = t.value; });
+      const d = el('input'); d.value = g.desc; d.placeholder = '説明'; d.maxLength = 300; d.addEventListener('input', () => { g.desc = d.value; });
+      const x = el('button', 'btn small ghost', '削除'); x.type = 'button'; x.addEventListener('click', () => { state.glossary.splice(i, 1); renderGlossary(); });
+      row.append(t, d, x); root.append(row);
+    });
+  }
+  $('#gl-add').addEventListener('click', () => { state.glossary.push({ term: '', desc: '' }); renderGlossary(); });
+  $('#gl-save').addEventListener('click', async () => { try { const r = await api('/api/admin/glossary', { glossary: state.glossary }, 'PUT'); toast(r.msg, 'ok'); loadGlossary(); } catch (e) { toast(e.message, 'ng'); } });
+
+  // ------------------------------------------------------------ 参加者
+  async function loadParticipants() {
+    const d = await api('/api/admin/participants'); state.participants = d.participants; renderParticipants();
+  }
+  function renderParticipants() {
+    const q = ($('#pt-search').value || '').trim().toLowerCase();
+    const tb = $('#pt-table tbody'); tb.innerHTML = '';
+    const list = (state.participants || []).filter((a) => !q || (a.alias || '').toLowerCase().includes(q));
+    if (!list.length) { const tr = el('tr'); const td = el('td', 'muted', 'まだ参加者がいません。'); td.colSpan = 12; tr.append(td); tb.append(tr); return; }
+    for (const a of list) {
+      const tr = el('tr');
+      const st = el('td'); st.append(el('span', 'dot' + (a.online ? ' on' : '')), document.createTextNode(a.online ? '入場中' : '退場')); tr.append(st);
+      tr.append(el('td', null, a.alias || '（未入場）'), el('td', null, num(a.points)), el('td', null, String(a.views)), el('td', null, String(a.stickers || 0)), el('td', null, String(a.ideas)), el('td', null, a.survey ? '✔' : ''), el('td', null, String(a.cards || 0)), el('td', null, a.colab ? '✔' : ''), el('td', null, a.quiz_runs ? `${a.quiz_runs} 回・正解 ${a.quiz_correct}（ベスト ${a.quiz_best}）` : ''), el('td', null, fmtTs(a.created)));
+      const act = el('td'); const adj = el('button', 'btn small', 'ポイント調整'); adj.type = 'button';
+      adj.addEventListener('click', async () => {
+        const v = prompt(`${a.alias || '参加者'} の改善ポイントを増減します（現在 ${a.points}）。\n増やすなら 100、減らすなら -100 のように入力`, '100'); if (v === null) return;
+        const delta = parseInt(v, 10); if (!delta) { toast('0 以外の整数を入力してください。', 'ng'); return; }
+        const reason = prompt('理由（参加者に表示されます・任意）', delta > 0 ? '表彰ボーナス' : '') || '';
+        try { await api('/api/admin/participants/points', { key: a.key, delta, reason }); toast('ポイントを調整しました。', 'ok'); loadParticipants(); } catch (e) { toast(e.message, 'ng'); }
+      });
+      const rc = el('button', 'btn small ghost', 'キャラ再作成'); rc.type = 'button'; rc.title = '別名と見た目をリセットして、次の入場で作り直せるようにします（ポイントや記録はそのまま）';
+      rc.addEventListener('click', async () => {
+        if (!confirm(`${a.alias || '参加者'} の別名と見た目をリセットしますか？\n本人は次に入場するとき作り直せます（改善ポイントや記録はそのまま）。`)) return;
+        try { await api('/api/admin/participants/character', { key: a.key }); toast('キャラクター設定をリセットしました。', 'ok'); loadParticipants(); } catch (e) { toast(e.message, 'ng'); }
+      });
+      act.append(adj, rc); tr.append(act); tb.append(tr);
+    }
+  }
+  $('#pt-search').addEventListener('input', renderParticipants);
+  $('#pt-reload').addEventListener('click', () => loadParticipants().catch((e) => toast(e.message, 'ng')));
+
+  // ------------------------------------------------------------ 投稿の管理
+  async function loadContent() { state.content = await api('/api/admin/content'); renderContent(); }
+  $$('#content-tabs button').forEach((b) => b.addEventListener('click', () => { state.contentTab = b.dataset.tab; $$('#content-tabs button').forEach((x) => x.classList.toggle('active', x === b)); renderContent(); }));
+  function renderContent() {
+    const c = state.content, root = $('#content-body'); root.innerHTML = '';
+    const list = el('div', 'post-list'); root.append(list);
+    if (state.contentTab === 'comments') {
+      if (!c.comments.length) list.append(el('p', 'muted', 'コメントはまだありません。'));
+      for (const m of c.comments) {
+        const p = el('div', 'post'); const b = el('div', 'body'); b.append(el('div', 'meta', `${fmtTs(m.ts)}　${m.name}　→「${m.panel}」`), el('div', null, m.text));
+        const x = el('button', 'btn small ghost', '削除'); x.type = 'button'; x.addEventListener('click', async () => { if (!confirm('このコメントを削除しますか？')) return; try { await api(`/api/admin/panels/${m.panel_id}/comments/${m.id}`, null, 'DELETE'); toast('削除しました。', 'ok'); loadContent(); } catch (e) { toast(e.message, 'ng'); } });
+        p.append(b, x); list.append(p);
+      }
+    } else if (state.contentTab === 'ideas') {
+      if (!c.ideas.length) list.append(el('p', 'muted', '改善相談の投稿はまだありません。'));
+      for (const i of c.ideas) {
+        const p = el('div', 'post'); const b = el('div', 'body'); b.append(el('div', 'meta', `${fmtTs(i.ts)}　${i.alias}　👏 ${i.cheers}${i.panel_title ? '　📌 参考：' + i.panel_title : ''}`), el('b', null, i.title), el('div', null, i.text));
+        const x = el('button', 'btn small ghost', '削除'); x.type = 'button'; x.addEventListener('click', async () => { if (!confirm('この提案を削除しますか？')) return; try { await api(`/api/admin/ideas/${i.id}`, null, 'DELETE'); toast('削除しました。', 'ok'); loadContent(); } catch (e) { toast(e.message, 'ng'); } });
+        p.append(b, x); list.append(p);
+      }
+    } else if (state.contentTab === 'cards') {
+      if (!c.cards || !c.cards.length) list.append(el('p', 'muted', 'ラウンジのカードはまだありません。'));
+      for (const k of (c.cards || [])) {
+        const p = el('div', 'post'); const b = el('div', 'body');
+        b.append(el('div', 'meta', `${fmtTs(k.ts)}　${k.alias}　【${k.kind_label}】　${(k.tags || []).join('・')}`), el('div', null, k.text),
+          el('div', 'meta', `🙋 話を聞きたい：${k.hands.length ? k.hands.join('、') : 'まだなし'}　／　連絡先：${k.contact || '（記入なし）'}`));
+        const x = el('button', 'btn small ghost', '削除'); x.type = 'button'; x.addEventListener('click', async () => { if (!confirm('このカードを削除しますか？')) return; try { await api(`/api/admin/cards/${k.id}`, null, 'DELETE'); toast('削除しました。', 'ok'); loadContent(); } catch (e) { toast(e.message, 'ng'); } });
+        p.append(b, x); list.append(p);
+      }
+    } else if (state.contentTab === 'colab') {
+      list.append(el('p', 'muted', `参加希望 ${(c.colab || []).length} 人。説明会の案内は、連絡先を書いた人にはメールで、無い人には会場のお知らせや別名での呼びかけで届けてください。`));
+      if (!c.colab || !c.colab.length) list.append(el('p', 'muted', 'まだ参加希望はありません。'));
+      for (const k of (c.colab || [])) {
+        const p = el('div', 'post'); const b = el('div', 'body'); b.append(el('div', 'meta', `${fmtTs(k.ts)}　${k.alias || '（未入場）'}`), el('div', null, `連絡先：${k.contact || '（記入なし）'}`));
+        const x = el('button', 'btn small ghost', '取り消す'); x.type = 'button'; x.addEventListener('click', async () => { if (!confirm('この参加登録を取り消しますか？')) return; try { await api(`/api/admin/colab/${encodeURIComponent(k.key)}`, null, 'DELETE'); toast('取り消しました。', 'ok'); loadContent(); } catch (e) { toast(e.message, 'ng'); } });
+        p.append(b, x); list.append(p);
+      }
+    } else {
+      const s = c.survey_summary, L = s.labels || { useful: {}, level: {} };
+      const sum = el('div', 'card'); sum.append(el('h3', null, `回答 ${s.count} 件　平均 ${s.average ?? '—'} / 5`));
+      const dist = el('div', 'dist'); const mx = Math.max(1, ...Object.values(s.distribution || {}));
+      for (let n = 1; n <= 5; n++) { const v = (s.distribution || {})[String(n)] || 0; const bar = el('div'); bar.style.height = `${Math.max(2, (v / mx) * 56)}px`; bar.title = `${n} 点：${v} 件`; bar.append(el('span', null, `★${n} ${v}`)); dist.append(bar); }
+      sum.append(dist);
+      const fmtCounts = (obj, labels) => Object.entries(obj || {}).map(([k, v]) => `${(labels && labels[k]) || k} ${v}`).join('　');
+      sum.append(el('p', 'muted', `活かせそうな事例：${fmtCounts(s.useful, L.useful)}`), el('p', 'muted', `Python の経験：${fmtCounts(s.level, L.level)}`),
+        el('p', 'muted', `知りたいテーマ：${fmtCounts(s.topics)}`), el('p', 'muted', `印象に残った展示：${(s.favorites || []).map((f) => `${f.title}（${f.n}）`).join('　') || '—'}`),
+        el('p', 'muted', `改善の輪に参加したい：${s.connect || 0} 人（連絡先は各回答と CSV に）`));
+      root.prepend(sum);
+      if (!c.survey.length) list.append(el('p', 'muted', 'アンケート回答はまだありません。'));
+      for (const r of c.survey) {
+        const p = el('div', 'post'); const b = el('div', 'body');
+        b.append(el('div', 'meta', `${fmtTs(r.ts)}　${'★'.repeat(r.score)}${'☆'.repeat(5 - r.score)}　活かせそう：${(L.useful || {})[r.useful] || '—'}　経験：${(L.level || {})[r.level] || '—'}`), el('div', null, r.comment || '（コメントなし）'));
+        const extra = [r.try ? `試したい：${r.try}` : '', (r.topics || []).length ? `テーマ：${r.topics.join('・')}` : '', r.connect ? `改善の輪に参加：○${r.contact ? '（' + r.contact + '）' : ''}` : ''].filter(Boolean).join('　／　');
+        if (extra) b.append(el('div', 'meta', extra));
+        p.append(b); list.append(p);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ お知らせ・結果発表
+  async function loadLive() { await loadSettings(); await loadAwards(); }
+  async function loadAwards() {
+    const d = await api('/api/admin/awards');
+    const st = $('#awards-status');
+    st.textContent = d.awards ? `発表済み（${fmtTs(d.awards.published)}）：${d.awards.ranking.map((r) => `${r.rank}位 ${r.title}（★${r.stickers}）`).join('　') || '順位なし'}${d.awards.special.length ? '　特別賞 ' + d.awards.special.length + ' 件' : ''}` : `未発表（いいねシール合計 ${d.total_stickers} 枚）`;
+    const pv = $('#awards-preview'); pv.innerHTML = '';
+    if (!d.preview.length) pv.append(el('p', 'muted', 'まだいいねシールは貼られていません。'));
+    else { const t = el('table', 'tbl'); const hd = el('tr'); for (const h of ['順位', 'パネル', 'カテゴリ', '★シール']) hd.append(el('th', null, h)); t.append(hd); d.preview.forEach((r, i) => { const tr = el('tr'); tr.append(el('td', null, String(i + 1)), el('td', null, r.title), el('td', null, r.category), el('td', null, String(r.stickers))); t.append(tr); }); pv.append(t); }
+  }
+  $('#form-awards').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target;
+    if (!confirm('ベスト改善賞の結果を発表しますか？ 会場の全員に表彰式が表示されます。')) return;
+    busy(f, true);
+    try { const r = await api('/api/admin/awards/publish', { top: Number(f.elements.top.value), message: f.elements.message.value, special: f.elements.special.value }); toast(r.msg, 'ok', 5000); loadAwards(); }
+    catch (err) { toast(err.message, 'ng'); } finally { busy(f, false); }
+  });
+  $('#awards-unpublish').addEventListener('click', async () => { if (!confirm('結果発表を取り下げますか？')) return; try { const r = await api('/api/admin/awards/unpublish', {}); toast(r.msg, 'ok'); loadAwards(); } catch (e) { toast(e.message, 'ng'); } });
+
+  // ------------------------------------------------------------ セキュリティ体験
+  async function loadSecurity() {
+    await loadSettings();
+    const o = await api('/api/admin/overview'); state.overview = o;
+    renderLm(o.lm);
+  }
+  function renderLm(lm) {
+    const b = $('#lm-status');
+    if (lm && lm.active) b.textContent = `進行中：HP ${lm.hp} / ${lm.max_hp}　乗っ取り ${lm.hijacked}（うち参加者 ${lm.players || 0}）　流出 ${lm.stolen || 0} pt　偽通知クリック ${lm.phish_clicks || 0} ／ 報告 ${lm.reports || 0}　残り ${Math.floor(lm.remaining / 60)}分${lm.remaining % 60}秒`;
+    else b.textContent = lm && lm.last_result ? `平常。前回：${lm.last_result.text}` : '平常（シミュレーションは起きていません）';
+  }
+  setInterval(() => { if (!$('#app').classList.contains('hidden') && !$('#sec-security').classList.contains('hidden')) api('/api/admin/overview').then((o) => { state.overview = o; renderLm(o.lm); }).catch(() => {}); }, 5000);
+  $('#form-announce').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target; busy(f, true);
+    try { const r = await api('/api/admin/announce', { text: f.elements.text.value, kind: f.elements.kind.value, seconds: Number(f.elements.seconds.value) }); toast(r.msg, 'ok'); f.elements.text.value = ''; }
+    catch (err) { toast(err.message, 'ng'); } finally { busy(f, false); }
+  });
+  $('#form-lm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target; busy(f, true);
+    try {
+      await api('/api/admin/settings', { settings: { lm: { hp: Number(f.elements.hp.value), default_duration: Number(f.elements.duration.value) } } }, 'PUT');
+      const r = await api('/api/admin/lm/start', { duration: Number(f.elements.duration.value) }); toast(r.msg, r.ok ? 'ok' : 'ng'); renderLm(r.lm); setTimeout(() => loadOverview().then(() => renderLm(state.overview.lm)).catch(() => {}), 1500);
+    } catch (err) { toast(err.message, 'ng'); } finally { busy(f, false); }
+  });
+  $('#lm-stop').addEventListener('click', async () => { try { const r = await api('/api/admin/lm/stop', {}); toast(r.msg, r.ok ? 'ok' : 'ng'); renderLm(r.lm); } catch (e) { toast(e.message, 'ng'); } });
+  $('#chat-clear').addEventListener('click', async () => { if (!confirm('会場チャットの履歴を全員の画面から消去しますか？')) return; try { const r = await api('/api/admin/chat/clear', {}); toast(r.msg, 'ok'); } catch (e) { toast(e.message, 'ng'); } });
+
+  // ------------------------------------------------------------ データ
+  async function loadData() {
+    const o = state.overview || await api('/api/admin/overview');
+    const s = state.settings ? null : await api('/api/admin/settings');
+    const paths = $('#data-paths'); paths.innerHTML = '';
+    for (const t of [`設定：${(s && s.path) || 'data/settings.json'}`, `管理者パスワード：${o.auth.admin.file}`, '参加者のアカウント（別名・見た目・改善ポイント。社員IDは含まない）：data/accounts.json', 'いいねシール・改善相談・アンケート・スタンプ・RobinsonColab 参加希望：panels/.oz_office.json', 'コメント：panels/.oz_reactions.json', 'パネルの表示名など：panels/panels.json', 'クイズ：quiz/questions.json（編集したとき）', '用語集：data/glossary.json（編集したとき）']) paths.append(el('li', null, t));
+  }
+  $$('a[data-export]').forEach((a) => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(a.getAttribute('href'), { headers: { 'X-OZ-Admin': '1' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const cd = res.headers.get('Content-Disposition') || ''; const m = cd.match(/filename=([^;]+)/);
+      const blob = await res.blob(); const link = el('a'); link.href = URL.createObjectURL(blob); link.download = m ? m[1].trim() : 'export.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (err) { toast('エクスポートに失敗：' + err.message, 'ng'); }
+  }));
+  $('#form-reset').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target;
+    const what = f.elements.what.value, label = f.elements.what.selectedOptions[0].textContent;
+    if (!confirm(`「${label}」をリセットします。元に戻せません。よろしいですか？`)) return;
+    busy(f, true);
+    try { const r = await api('/api/admin/reset', { what, confirm: f.elements.confirm.value.trim() }); toast(r.msg, 'ok'); f.elements.confirm.value = ''; loadOverview().catch(() => {}); }
+    catch (err) { toast(err.message, 'ng'); } finally { busy(f, false); }
+  });
+
+  // ------------------------------------------------------------ 管理者アカウント
+  async function loadAccount() {
+    const o = await api('/api/admin/overview');
+    $('#pw-note').textContent = o.auth.admin.default_password ? '⚠ 初期パスワード（adminpass）のままです。本番で使う前に必ず変更してください。' : `管理者アカウント「${o.auth.admin.user}」のパスワードは変更済みです${o.auth.admin.changed_at ? '（' + fmtTs(o.auth.admin.changed_at) + '）' : ''}。`;
+    const dl = $('#auth-info'); dl.innerHTML = '';
+    const add = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v)); };
+    add('参加者の認証モード（OZ_AUTH）', o.auth.mode + (o.auth.mode === 'none' ? '（開発用：社員IDだけで入れます）' : ''));
+    add('管理者アカウント', o.auth.admin.user);
+    add('管理者権限を持つ社員ID（OZ_ADMIN_IDS）', o.auth.admin_ids.length ? o.auth.admin_ids.join(', ') : (o.auth.mode === 'none' ? '未設定（開発モードでは全員が管理者）' : '未設定'));
+    add('パスワードの保存先', o.auth.admin.file);
+  }
+  $('#form-password').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target;
+    if (f.elements.new.value !== f.elements.new2.value) { toast('新しいパスワードが一致しません。', 'ng'); return; }
+    busy(f, true);
+    try { const r = await api('/api/admin/password', { current: f.elements.current.value, new: f.elements.new.value }); toast(r.msg, 'ok'); f.reset(); loadAccount(); }
+    catch (err) { toast(err.message, 'ng'); } finally { busy(f, false); }
+  });
+
+  window.addEventListener('hashchange', () => { const id = location.hash.replace('#', ''); if (id && !$('#app').classList.contains('hidden')) showSection(id); });
+  boot();
+})();
+</script>
+</body>
+</html>

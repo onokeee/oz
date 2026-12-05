@@ -1,0 +1,2 @@
+# 改行はリポジトリも作業コピーも LF にそろえる（Windows の autocrlf で CRLF に変換されないように）
+* text=auto eol=lf
