@@ -8,7 +8,7 @@ OZ — 改善アイテム展示会のバーチャル会場（Flask サーバー�
   第 3 部  記録と展示    いいねシール・改善クイズ・改善相談・アンケート／ラウンジ／スタンプラリー・Kaizen・展示パネル（PanelStore）
   第 4 部  アプリ        共有コンテキスト（Context）・HTTP／WebSocket のルート（register_xxx）・組み立て
   第 5 部  起動          python app.py で直接起動するとき
-各部の中は「■ 見出し（旧ファイル名）」のコメントで節に分かれている。設定はファイル（data/）のまま、参加者が書き込んだデータは SQLite。
+各部の中は「■ 見出し」のコメントで節に分かれている。設定はファイル（data/）のまま、参加者が書き込んだデータは SQLite。
 
 起動:  flask --app app run --port 8000      （LAN に公開するなら --host 0.0.0.0。app.py のあるフォルダなら --app app は省略できる）
        python app.py                        （OZ_HOST / OZ_PORT で変更。同じ LAN から入る URL も表示する）
@@ -673,6 +673,16 @@ CREATE TABLE IF NOT EXISTS accounts (
     stats     TEXT NOT NULL DEFAULT '{}', -- JSON {freed, lm_damage}
     created   REAL NOT NULL
 );
+-- ログインした人の氏名と役割（auth.authenticate() の結果）。管理者画面の参加者一覧と CSV でだけ使い、参加者には送らない
+CREATE TABLE IF NOT EXISTS identities (
+    acc          TEXT PRIMARY KEY,         -- アカウントキー（accounts.acc と同じ。社員IDそのものは保存しない）
+    display_name TEXT,
+    role         TEXT,                     -- manager / member
+    source       TEXT,                     -- ldap / local
+    logins       INTEGER NOT NULL DEFAULT 0,
+    first_login  REAL NOT NULL,
+    last_login   REAL NOT NULL
+);
 -- いいねシール（1 人 N 枚・パネルごと 1 枚）
 CREATE TABLE IF NOT EXISTS stickers (
     acc   TEXT NOT NULL,
@@ -850,7 +860,7 @@ class Database:
 
     def info(self) -> dict:
         """管理者画面向け：ファイルの場所と大きさ、表ごとの行数"""
-        tables = ["accounts", "stickers", "views", "bonuses", "quiz_records", "ideas", "cards", "survey", "colab", "comments"]
+        tables = ["accounts", "identities", "stickers", "views", "bonuses", "quiz_records", "ideas", "cards", "survey", "colab", "comments"]
         size = 0
         if self.path and self.path.exists():
             size = self.path.stat().st_size
@@ -1821,13 +1831,40 @@ class World(SecurityMixin):
 
     # ----------------------------------------------------------- 管理者
     def accounts_public(self) -> List[dict]:
+        """管理者画面向けの参加者一覧（別名・ポイントに、ログイン時の氏名・役割を添える）。参加者には送らない"""
         online: Dict[str, str] = {av.acc_key: av.id for av in self.avatars.values() if not av.npc}
+        ids = self.identities()
         out = []
         for key, acc in self.accounts.items():
+            who = ids.get(key) or {}
             out.append({"key": key, "alias": acc.get("alias"), "points": acc["points"], "created": acc.get("created"),
                         "inventory": len(acc["inventory"]), "stats": dict(acc["stats"]), "online": key in online,
-                        "avatar_id": online.get(key)})
+                        "avatar_id": online.get(key),
+                        "display_name": who.get("display_name") or "", "role": who.get("role") or "", "source": who.get("source") or "",
+                        "logins": who.get("logins") or 0, "last_login": who.get("last_login")})
         return sorted(out, key=lambda a: (-int(a["online"]), -a["points"]))
+
+    # ------------------------------------------------------------ 氏名・役割（auth.authenticate() の結果。管理者画面でだけ使う）
+    def record_identity(self, key: str, info: dict) -> None:
+        """ログイン成功のたびに、認証の結果（氏名・役割・source）をアカウントキーに紐づけて保存する。社員IDそのものは保存しない"""
+        if self.db is None:
+            return
+        now = time.time()
+        try:
+            self.db.execute(
+                "INSERT INTO identities (acc, display_name, role, source, logins, first_login, last_login) VALUES (?,?,?,?,1,?,?) "
+                "ON CONFLICT(acc) DO UPDATE SET display_name=excluded.display_name, role=excluded.role, source=excluded.source, "
+                "logins=identities.logins+1, last_login=excluded.last_login",
+                (key, str(info.get("display_name") or ""), str(info.get("role") or ""), str(info.get("source") or ""), now, now))
+        except sqlite3.Error as exc:
+            print(f"[oz.world] 氏名・役割の保存に失敗: {exc}")
+
+    def identities(self) -> Dict[str, dict]:
+        """アカウントキー → {display_name, role, source, logins, last_login}"""
+        if self.db is None:
+            return {}
+        return {r["acc"]: {"display_name": r["display_name"], "role": r["role"], "source": r["source"], "logins": r["logins"],
+                           "last_login": r["last_login"]} for r in self.db.query("SELECT * FROM identities")}
 
     def admin_points(self, key: str, delta: int) -> Optional[Tuple[dict, Optional[str]]]:
         acc = self.accounts.get(key)
@@ -3482,7 +3519,7 @@ class PanelStore:
 class Context:
     HIJACKED_MSG = "乗っ取られているため操作できません。拘束時間が過ぎると、セキュリティの確認のあと解放されます。"
 
-    def __init__(self, *, app, settings, world, panels, kaizen, hub, auth_backend, lock: threading.RLock, db=None) -> None:
+    def __init__(self, *, app, settings, world, panels, kaizen, hub, lock: threading.RLock, db=None) -> None:
         self.app = app
         self.db = db                        # SQLite（第 1 部の Database）。参加者が書き込んだデータの保存先
         self.settings = settings
@@ -3490,8 +3527,7 @@ class Context:
         self.panels = panels
         self.kaizen = kaizen
         self.hub = hub
-        self.auth = auth
-        self.auth_backend = auth_backend
+        self.auth = auth                    # 社員ID 連携（auth.py）。authenticate() の戻り値の形だけに依存する
         self.lock = lock
         self.loop = None                    # WorldLoop（下の「組み立て」の節でセットする）
 
@@ -3520,7 +3556,7 @@ class Context:
         return auth.read_session(request.cookies.get(auth.COOKIE_NAME))
 
     def is_admin_req(self, eid: Optional[str]) -> bool:
-        return auth.is_admin(eid, self.auth_backend.name)
+        return auth.is_admin(eid)
 
     def guard(self, aid: Optional[str]) -> Tuple[Optional[str], Optional[object]]:
         """ログイン済みで、かつ avatar_id が本人のものかを確認する。戻り値 (社員ID, エラー応答)"""
@@ -3697,7 +3733,7 @@ def register_core(app, ctx) -> None:
             "shapes": SHAPES, "bodies": BODIES, "eyes": EYES, "mouths": MOUTHS, "patterns": PATTERNS, "colors": COLORS,
             "emotes": EMOTES, "world": WORLD, "shop": SHOP_ITEMS,
             "stickers_max": ctx.kaizen.max_stickers,
-            "auth": {"mode": ctx.auth_backend.name, "password_required": ctx.auth_backend.password_required},
+            "auth": {"mode": auth.mode(), "password_required": True},
             **ctx.client_settings(),
         })
 
@@ -3714,11 +3750,11 @@ def register_core(app, ctx) -> None:
 
 # ==============================================================================================================
 # ■ ルート：認証
-#   認証：社員IDログイン（auth.py のバックエンド）と会場の管理者アカウント → 署名付き Cookie のセッション
+#   認証：社員IDログイン（auth.authenticate()：固定ローカル管理者 → 社内 LDAP API／ダミー）→ 署名付き Cookie のセッション
 # ==============================================================================================================
 def register_auth(app, ctx) -> None:
     bp = Blueprint("auth", __name__, url_prefix="/api/auth")
-    auth, backend, world, lock = ctx.auth, ctx.auth_backend, ctx.world, ctx.lock
+    auth, world, lock = ctx.auth, ctx.world, ctx.lock
     body, err = ctx.body, ctx.err
 
     def session_info(eid: str) -> dict:
@@ -3731,47 +3767,42 @@ def register_auth(app, ctx) -> None:
 
     @bp.post("/login")
     def login():
+        """社員IDとパスワードを auth.authenticate() で確かめる（gyoumu_kanri と同じ形：成功なら dict(username, display_name, role, source)、失敗なら None）。
+        source="local" は会場の管理者、"ldap" は参加者。氏名と役割は管理者画面の参加者一覧のために控える（参加者には送らない）"""
         d = body()
         eid = str(d.get("employee_id", "")).strip()
         pw = str(d.get("password", ""))
         if not auth.valid_id(eid):
             return err(422, "社員IDの形式が正しくありません。")
+        if not pw:
+            return err(422, "パスワードを入力してください。")
         key = f"{eid}|{request.remote_addr}"
-        if eid == auth.ADMIN_USER:
-            # 会場の管理者（LDAP とは別のローカルアカウント）
-            if not pw:
-                return err(422, "管理者のパスワードを入力してください。")
-            if not auth.throttle.allow(key):
-                return err(429, "失敗が続いたため、しばらく待ってからやり直してください。")
-            if not auth.local_admin.verify(pw):
-                auth.throttle.fail(key)
-                return err(401, "ログインIDまたはパスワードが正しくありません。")
-            res = auth.AuthResult(True, eid)
-        else:
-            if backend.password_required and not pw:
-                return err(422, "パスワードを入力してください。")
-            if not auth.throttle.allow(key):
-                return err(429, "失敗が続いたため、しばらく待ってからやり直してください。")
-            try:
-                res = backend.authenticate(eid, pw)
-            except NotImplementedError as exc:
-                return err(500, str(exc))
-            except Exception as exc:  # 認証サーバー側の予期せぬ障害
-                print("auth error:", exc)
-                return err(502, "認証サーバーとの通信に失敗しました。管理者に連絡してください。")
-            if not res.ok:
-                auth.throttle.fail(key)
-                return err(401, res.message or "社員IDまたはパスワードが正しくありません。")
+        if not auth.throttle.allow(key):
+            return err(429, "失敗が続いたため、しばらく待ってからやり直してください。")
+        try:
+            info = auth.authenticate(eid, pw)
+        except auth.AuthServiceError as exc:   # 認証サーバーにつながらない・エラーを返した
+            return err(502, str(exc))
+        except Exception as exc:  # 認証サーバー側の予期せぬ障害
+            print("auth error:", exc)
+            return err(502, "認証サーバーとの通信に失敗しました。管理者に連絡してください。")
+        if info is None:
+            auth.throttle.fail(key)
+            return err(401, "社員IDまたはパスワードが正しくありません。")
         auth.throttle.reset(key)
-        resp = jsonify({"ok": True, "mode": backend.name, **session_info(res.employee_id)})
-        resp.set_cookie(auth.COOKIE_NAME, auth.make_session(res.employee_id), httponly=True, samesite="Lax",
+        username = str(info.get("username") or eid)
+        if info.get("source") != "local":
+            with lock:
+                world.record_identity(auth.account_key(username), info)
+        resp = jsonify({"ok": True, "mode": auth.mode(), **session_info(username)})
+        resp.set_cookie(auth.COOKIE_NAME, auth.make_session(username), httponly=True, samesite="Lax",
                         max_age=auth.SESSION_SECONDS, secure=request.is_secure)
         return resp
 
     @bp.get("/me")
     def me():
         eid = ctx.current_eid()
-        out = {"authenticated": bool(eid), "mode": backend.name, "password_required": backend.password_required}
+        out = {"authenticated": bool(eid), "mode": auth.mode(), "password_required": True}
         if eid:
             out.update(session_info(eid))
         return jsonify(out)
@@ -4413,8 +4444,8 @@ def register_admin(app, ctx) -> None:
         warnings = []
         if auth.local_admin.is_default():
             warnings.append("管理者パスワードが初期値（adminpass）のままです。「管理者」タブで変更してください。")
-        if ctx.auth_backend.name == "none":
-            warnings.append("認証モードが none（開発用）です。本番では OZ_AUTH=http などに切り替えてください。")
+        if not auth.LDAP_API_URL:
+            warnings.append("LDAP_API_URL が未設定のため、ダミー認証（パスワードは password）で動いています。本番では環境変数 LDAP_API_URL に社内 LDAP 認証 API を設定してください。")
         if not panels.available:
             warnings.append("PyMuPDF が入っていないため PDF のページ画像を作れません（pip install pymupdf）。")
         if not by_id:
@@ -4425,7 +4456,7 @@ def register_admin(app, ctx) -> None:
                                      "comments": sum(p["comments"] for p in by_id.values())},
             "kaizen": summary, "participants": {"total": len(accounts), "online": sum(1 for a in accounts if a["online"]),
                                                 "points_total": sum(a["points"] for a in accounts)},
-            "auth": {"mode": ctx.auth_backend.name, "admin": auth.local_admin.info(), "admin_ids": auth.admin_ids()},
+            "auth": {"mode": auth.mode(), "ldap_api": bool(auth.LDAP_API_URL), "admin": auth.local_admin.info(), "admin_ids": auth.admin_ids()},
             "settings_updated": settings.updated_at, "warnings": warnings, "event": settings.section("event"),
             "features": settings.section("features"), "lm": st["lm"], "log": st["log"], "storage": storage,
         })
@@ -4590,7 +4621,7 @@ def register_admin(app, ctx) -> None:
             a["quiz_runs"] = qs["runs"] if qs else 0
             a["quiz_correct"] = f'{qs["correct"]}/{qs["asked"]}' if qs else ""   # 累計の正解数／出題数
             a["quiz_best"] = f'{qs["best"]}/{qs["total"]}' if qs else ""
-        return jsonify({"participants": accounts, "note": "社員IDは保存していません（ハッシュ化したキーと別名だけ）。"})
+        return jsonify({"participants": accounts, "note": "社員IDは保存していません（ハッシュ化したキーと別名、ログイン時に認証 API から受け取った氏名と役割）。"})
 
     @bp.post("/participants/points")
     def participants_points():
@@ -4747,12 +4778,13 @@ def register_admin(app, ctx) -> None:
                 accounts = world.accounts_public()
             cards = kaizen.cards_count_by_acc()
             stickers, colab = kaizen.data["stickers"], kaizen.data["colab"]
-            header = ["別名", "改善ポイント", "いいねシール", "クイズ挑戦回数", "クイズ正解数/出題数（累計）", "クイズ自己ベスト", "ラウンジのカード", "KaizenCommunity", "初回接続"]
+            header = ["別名", "氏名", "役割", "改善ポイント", "いいねシール", "クイズ挑戦回数", "クイズ正解数/出題数（累計）", "クイズ自己ベスト", "ラウンジのカード", "KaizenCommunity", "初回接続"]
             rows = []
             for a in accounts:
                 qs = kaizen.quiz_stats(a["key"])
-                rows.append([a["alias"] or "", a["points"], len(stickers.get(a["key"], [])), qs["runs"] if qs else 0, f'{qs["correct"]}/{qs["asked"]}' if qs else "",
-                             f'{qs["best"]}/{qs["total"]}' if qs else "", cards.get(a["key"], 0), "○" if a["key"] in colab else "", fmt_ts(a["created"])])
+                rows.append([a["alias"] or "", a.get("display_name") or "", a.get("role") or "", a["points"], len(stickers.get(a["key"], [])), qs["runs"] if qs else 0,
+                             f'{qs["correct"]}/{qs["asked"]}' if qs else "", f'{qs["best"]}/{qs["total"]}' if qs else "", cards.get(a["key"], 0),
+                             "○" if a["key"] in colab else "", fmt_ts(a["created"])])
         else:
             header, rows = kaizen.export_rows(what, by_id)
         if not header:
@@ -4953,11 +4985,11 @@ world = World(settings, db=db, store=DATA_DIR / "accounts.json")                
 panels = PanelStore(PANEL_DIR, settings.section("layout"), db=db)
 kaizen = Kaizen(PANEL_DIR, data_dir=DATA_DIR, alias_of=world.alias_of, db=db)   # 別名は world が知っている（ランキング・CSV・ラウンジの管理表示用）
 kaizen.configure(settings.section("points"), settings.section("limits"))
-auth_backend = auth.get_backend()
+print("[oz.auth] 認証: " + ("社内 LDAP API（LDAP_API_URL）" if auth.LDAP_API_URL else "ダミー（LDAP_API_URL 未設定。パスワードは password）"))
 hub = Hub()
 lock = threading.RLock()  # ワールド状態（tick・リクエスト・WebSocket）の排他
 
-ctx = Context(app=app, settings=settings, world=world, panels=panels, kaizen=kaizen, hub=hub, auth_backend=auth_backend, lock=lock, db=db)
+ctx = Context(app=app, settings=settings, world=world, panels=panels, kaizen=kaizen, hub=hub, lock=lock, db=db)
 loop = WorldLoop(ctx)
 ctx.loop = loop
 settings.on_change(ctx.on_settings)

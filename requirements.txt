@@ -1,3 +1,4 @@
 flask>=2.2
 flask-sock>=0.7
 pymupdf>=1.22
+requests>=2.28   # auth.py が社内 LDAP 認証 API に問い合わせるとき（gyoumu_kanri の ldap_client.py と同じ）

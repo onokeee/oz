@@ -55,47 +55,46 @@ flask --app app run --port 8000
 | 配置・見た目 | 展示の配置方式（球面配置＝広場を囲む球面に小島を立体的に散らす／小島配置＝水平に散らす／リング配置／ホール配置）と半径・間隔・高さ、NPC の人数、クジラ（表示と 3 頭の名前）・群衆・建造物の表示 |
 | 改善クイズ | 問題の追加・編集・削除、JSON の読み込み／書き出し、初期問題へ戻す |
 | 改善用語集 | 用語の追加・編集（事務局の参考資料。参加者の画面には出ない） |
-| 参加者 | 別名・ポイント・閲覧／いいねシール／改善相談／KaizenCommunity の状況、ポイントの付与・減算（表彰ボーナスなど）、キャラ再作成 |
+| 参加者 | 別名・**氏名・役割**（ログイン時に認証 API から受け取ったもの。この画面と CSV にだけ出る）・ポイント・閲覧／いいねシール／改善相談／KaizenCommunity の状況、ポイントの付与・減算（表彰ボーナスなど）、キャラ再作成 |
 | 投稿の管理 | コメント・改善相談・ラウンジのカードの削除、アンケートの一覧と集計（テーマ・経験・印象に残った展示・改善の輪に参加したい人）、KaizenCommunity の参加希望者（別名・連絡先） |
 | お知らせ | 全員へのお知らせ配信（バナー＋トースト）、チャット履歴の消去、**NPC のつぶやき**（ふだん／侵害シミュレーション中。1 行に 1 つ）、**結果発表（表彰式）**：いいねシールの多い順に上位 N 位と特別賞を発表すると全員の画面に表彰式が出て、広場の看板に横断幕が掛かる |
 | セキュリティ体験 | 侵害シミュレーションの開始／終了、演出の ON/OFF（偽の通知・拡散・流出・なりすまし）、乗っ取り AI の名前、接触クイズの制限時間・乗っ取りの拘束時間・正解後の間隔、偽の通知・解放画面（大事なこと／やってはいけないこと／やらなければいけないこと・警告文）・ふりかえりの文面（タイトル・導入文・気を付けるポイント・連絡先・バッジ・個人向けの一文・集計の項目名まで）。部分ごとに「初期値に戻す」あり |
 | データ | CSV エクスポート（いいねシール・改善相談・アンケート・ラウンジ・コメント・閲覧数・参加者・KaizenCommunity 参加希望）、テストデータのリセット |
 | 管理者アカウント | パスワード変更、認証モードの確認 |
 
-管理者アカウント（`admin`）は LDAP とは無関係のローカルアカウントです（`OZ_ADMIN_USER` / `OZ_ADMIN_PASSWORD` で初期値を変更可）。
+管理者アカウント（`admin`）は LDAP とは無関係の固定ローカルアカウントです（`auth.py` の `_LOCAL_ACCOUNTS`。初期パスワードは環境変数 `ADMIN_PASSWORD` で変更可）。
 `OZ_ADMIN_IDS` に登録した社員IDも管理者画面に入れます。設定は `data/settings.json`、パスワードのハッシュは `data/admin.json` に保存されます。
 
 ## ログイン（社員ID 認証）
 
-認証ロジックは **`auth.py` だけ**に閉じ込めてあり、環境変数 `OZ_AUTH` で方式を切り替えます。
+認証ロジックは **`auth.py` だけ**に閉じ込めてあります。書き方は業務管理アプリ（gyoumu_kanri）の `ldap_client.py` と同じで、
+`authenticate(username, password)` が **認証成功なら `dict(username, display_name, role, source)`、失敗なら `None`** を返します。
+呼び出し側（`app.py`）はこの戻り値の形にだけ依存しているので、本番への移行は `auth.py` の差し替えだけで済みます。
 
-| `OZ_AUTH` | 動作 |
-| --- | --- |
-| `none`（既定） | 開発用。形式が正しい社員IDなら誰でも入れる（パスワード不要） |
-| `http` | 社内の LDAP API（HTTP/JSON）に社員IDとパスワードを渡して認証 |
-| `ldap` | `ldap3` で LDAP サーバーに直接バインド（`pip install ldap3`） |
-| `list` | `OZ_AUTH_USERS="1001:pass1,1002:pass2"` の固定リスト（テスト用） |
-| `custom` | `auth.py` の `CustomBackend.authenticate()` を自分で実装 |
+1. **固定ローカルアカウント**（`_LOCAL_ACCOUNTS`）：会場の管理者 `admin`。LDAP とは独立に常に有効です（`source="local"`）。
+2. **社内 LDAP API**（`source="ldap"`）：環境変数 `LDAP_API_URL` を設定すると、`requests.post(LDAP_API_URL, json={"id": 社員ID, "password": パスワード})` を送り、
+   HTTP 200 なら成功。応答 JSON の `name` を氏名、`_map_role()` で役割（`manager` / `member`）を決めます。
+   `LDAP_API_URL` が空のあいだは**ダミー認証**です：`_DUMMY_USERS`（kacho / leader / yamada / suzuki / tanaka、パスワードはすべて `password`）のほか、
+   形式が正しい社員IDならどれでも `password` で入れます（大人数での動作確認用。本番では使われません）。
 
-社内 LDAP API を使う例（PowerShell）：
+API の仕様が違うときは `auth.py` の `_ldap_api_authenticate()`（送るキー名・成功の判定・氏名のキー）と `_map_role()`（役割の決め方）だけを直してください。
+認証サーバーにつながらないときは、ログイン画面に「認証サーバーに接続できません」と出ます（HTTP 502）。
+
+本番の設定例（PowerShell）：
 
 ```powershell
-$env:OZ_AUTH = "http"
-$env:OZ_AUTH_URL = "http://ldap-api.corp.local/api/auth"     # POST {"employee_id": "...", "password": "..."} を送る
-$env:OZ_AUTH_SUCCESS_KEY = "ok"                               # 応答 JSON のこのキーが真なら成功（空なら HTTP 2xx を成功扱い）
-$env:OZ_AUTH_HEADERS = '{"X-Api-Key": "xxxx"}'                # 必要なら追加ヘッダ
-$env:OZ_SECRET_KEY = "長いランダム文字列"                        # セッション Cookie の署名鍵（本番では必ず設定）
-$env:OZ_ADMIN_PASSWORD = "初期の管理者パスワード"                 # 省略時 adminpass（管理者画面で変更すると以後はそちら）
-$env:OZ_ADMIN_IDS = "100001,100002"                           # 管理者画面に入れる社員ID（任意）
+$env:LDAP_API_URL = "https://auth.example.com/ldap/auth"   # 社内 LDAP 認証 API（POST {"id": "...", "password": "..."}）
+$env:ADMIN_PASSWORD = "初期の管理者パスワード"              # 省略時 adminpass（管理者画面で変更すると以後はそちら）
+$env:OZ_SECRET_KEY = "長いランダム文字列"                     # セッション Cookie の署名鍵（本番では必ず設定）
+$env:OZ_ADMIN_IDS = "100001,100002"                        # 管理者画面に入れる社員ID（本番では必須。未設定だと admin 以外は入れない）
 flask --app app run --host 0.0.0.0 --port 8000
 ```
 
-送信フィールド名（`OZ_AUTH_ID_FIELD` / `OZ_AUTH_PW_FIELD`）、メソッド、タイムアウト、SSL 検証などは `auth.py` 冒頭のコメントにまとめてあります。
-API の仕様が合わない場合は `CustomBackend` に数行書けば済みます。
+**氏名と役割**：ログインのたびに `authenticate()` の結果の氏名（`display_name`）と役割（`role`）をアカウントキー（社員IDのハッシュ）に紐づけて
+`data/oz.sqlite3` の `identities` 表に保存し、**管理者画面の「参加者」と CSV にだけ**表示します。
 
 匿名性について：社員IDは本人確認と改善ポイントの記録（ハッシュ化したキー）にだけ使い、
-ほかの参加者に送る情報（名簿・チャット・いいね・コメント・提案）には一切含めません。会場で表示されるのは本人が付けた別名です。
-管理者画面の参加者一覧にも社員IDは出ません（別名とポイントだけ）。
+ほかの参加者に送る情報（名簿・チャット・いいね・コメント・提案）には社員IDも氏名も一切含めません。会場で表示されるのは本人が付けた別名です。
 別名はほかの人と重複できません（全角半角・大文字小文字・空白の違いも同じ名前とみなし、NPC の名前と「ラブマシーン」「事務局」「管理者」なども使えません）。重複したときは入口に戻り、空いている候補が提示されます。
 
 ## 会場の構成
@@ -202,12 +201,12 @@ API の仕様が合わない場合は `CustomBackend` に数行書けば済み�
 OZ/
 ├─ app.py                 # サーバー本体（Flask）。5 部構成：土台（道具・固定コンテンツ・会場の形・設定・SQLite）／会場の状態（配信ハブ・乗っ取り AI・ワールド・ループ）／
 │                         #   記録と展示（いいねシール・クイズ・改善相談・アンケート／ラウンジ・Kaizen・PanelStore）／アプリ（Context・ルート・組み立て）／起動
-├─ auth.py                # 社員ID 連携（none / http / ldap / list / custom）、管理者アカウント、セッション ―― 差し替え用の単体ファイル
+├─ auth.py                # 社員ID 連携（gyoumu_kanri の ldap_client.py と同じ形：固定ローカル admin → 社内 LDAP API／ダミー）、セッション、管理者 ―― 差し替え用の単体ファイル
 ├─ requirements.txt
 ├─ panels/                # 展示パネルの PDF（サブフォルダ＝カテゴリ）と panels.json（台帳）。初回起動で作られる
 ├─ data/                  # settings.json（会場設定）、admin.json（管理者パスワード）、glossary.json、secret.key はファイル。
 │                         # oz.sqlite3 ＝ 参加者が書き込んだデータ（別名・見た目・改善ポイント・いいねシール・閲覧スタンプ・クイズの記録・改善相談・
-│                         #   ラウンジのカード・アンケート・KaizenCommunity 登録・コメント・結果発表）。社員IDは含まない（ハッシュ化したキーだけ）
+│                         #   ラウンジのカード・アンケート・KaizenCommunity 登録・コメント・結果発表・ログイン時の氏名と役割）。社員IDは含まない（ハッシュ化したキーだけ）
 ├─ quiz/questions.json    # クイズ問題（管理者画面で編集すると作られる。無ければ初期問題）
 ├─ tests/test_backend.py  # バックエンドのテスト（python tests/test_backend.py）。開発用
 ├─ tools/make_sample_panels.py   # 表示確認用のサンプル PDF を作る（開発用）

@@ -354,9 +354,9 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
     <!-- 参加者 -->
     <section id="sec-participants" class="sec hidden">
       <h2>参加者</h2>
-      <p class="muted">社員IDはサーバーに保存していません（ハッシュ化したキーと別名だけ）。ポイントの付与・減算は「調整」から（表彰ボーナスなどに）。別名と見た目は本人が後から変えられないので、変更が必要なときは「キャラ再作成」で次回入場時に作り直してもらいます。</p>
-      <div class="row"><input id="pt-search" type="search" placeholder="別名で検索"><button id="pt-reload" class="btn small ghost" type="button">更新</button></div>
-      <div class="table-wrap"><table class="tbl" id="pt-table"><thead><tr><th>状態</th><th>別名</th><th>改善ポイント</th><th>閲覧</th><th>★シール</th><th>相談</th><th>アンケ</th><th>ラウンジ</th><th>KaizenCommunity</th><th>クイズ</th><th>初回</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="muted">社員IDはサーバーに保存していません（ハッシュ化したキーと別名、ログイン時に認証 API から受け取った氏名と役割。氏名と役割はこの画面と CSV にだけ出ます）。ポイントの付与・減算は「調整」から（表彰ボーナスなどに）。別名と見た目は本人が後から変えられないので、変更が必要なときは「キャラ再作成」で次回入場時に作り直してもらいます。</p>
+      <div class="row"><input id="pt-search" type="search" placeholder="別名・氏名で検索"><button id="pt-reload" class="btn small ghost" type="button">更新</button></div>
+      <div class="table-wrap"><table class="tbl" id="pt-table"><thead><tr><th>状態</th><th>別名</th><th>氏名</th><th>役割</th><th>改善ポイント</th><th>閲覧</th><th>★シール</th><th>相談</th><th>アンケ</th><th>ラウンジ</th><th>KaizenCommunity</th><th>クイズ</th><th>初回</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
 
     <!-- 投稿 -->
@@ -841,12 +841,12 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
   function renderParticipants() {
     const q = ($('#pt-search').value || '').trim().toLowerCase();
     const tb = $('#pt-table tbody'); tb.innerHTML = '';
-    const list = (state.participants || []).filter((a) => !q || (a.alias || '').toLowerCase().includes(q));
-    if (!list.length) { const tr = el('tr'); const td = el('td', 'muted', 'まだ参加者がいません。'); td.colSpan = 12; tr.append(td); tb.append(tr); return; }
+    const list = (state.participants || []).filter((a) => !q || ((a.alias || '') + ' ' + (a.display_name || '')).toLowerCase().includes(q));
+    if (!list.length) { const tr = el('tr'); const td = el('td', 'muted', 'まだ参加者がいません。'); td.colSpan = 14; tr.append(td); tb.append(tr); return; }
     for (const a of list) {
       const tr = el('tr');
       const st = el('td'); st.append(el('span', 'dot' + (a.online ? ' on' : '')), document.createTextNode(a.online ? '入場中' : '退場')); tr.append(st);
-      tr.append(el('td', null, a.alias || '（未入場）'), el('td', null, num(a.points)), el('td', null, String(a.views)), el('td', null, String(a.stickers || 0)), el('td', null, String(a.ideas)), el('td', null, a.survey ? '✔' : ''), el('td', null, String(a.cards || 0)), el('td', null, a.colab ? '✔' : ''), el('td', null, a.quiz_runs ? `${a.quiz_runs} 回・正解 ${a.quiz_correct}（ベスト ${a.quiz_best}）` : ''), el('td', null, fmtTs(a.created)));
+      tr.append(el('td', null, a.alias || '（未入場）'), el('td', null, a.display_name || ''), el('td', null, a.role || ''), el('td', null, num(a.points)), el('td', null, String(a.views)), el('td', null, String(a.stickers || 0)), el('td', null, String(a.ideas)), el('td', null, a.survey ? '✔' : ''), el('td', null, String(a.cards || 0)), el('td', null, a.colab ? '✔' : ''), el('td', null, a.quiz_runs ? `${a.quiz_runs} 回・正解 ${a.quiz_correct}（ベスト ${a.quiz_best}）` : ''), el('td', null, fmtTs(a.created)));
       const act = el('td'); const adj = el('button', 'btn small', 'ポイント調整'); adj.type = 'button';
       adj.addEventListener('click', async () => {
         const v = prompt(`${a.alias || '参加者'} の改善ポイントを増減します（現在 ${a.points}）。\n増やすなら 100、減らすなら -100 のように入力`, '100'); if (v === null) return;
@@ -1001,9 +1001,9 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
     $('#pw-note').textContent = o.auth.admin.default_password ? '⚠ 初期パスワード（adminpass）のままです。本番で使う前に必ず変更してください。' : `管理者アカウント「${o.auth.admin.user}」のパスワードは変更済みです${o.auth.admin.changed_at ? '（' + fmtTs(o.auth.admin.changed_at) + '）' : ''}。`;
     const dl = $('#auth-info'); dl.innerHTML = '';
     const add = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v)); };
-    add('参加者の認証モード（OZ_AUTH）', o.auth.mode + (o.auth.mode === 'none' ? '（開発用：社員IDだけで入れます）' : ''));
+    add('参加者の認証（LDAP_API_URL）', o.auth.ldap_api ? '社内 LDAP 認証 API（設定あり）' : 'ダミー認証（LDAP_API_URL 未設定。パスワードは password）');
     add('管理者アカウント', o.auth.admin.user);
-    add('管理者権限を持つ社員ID（OZ_ADMIN_IDS）', o.auth.admin_ids.length ? o.auth.admin_ids.join(', ') : (o.auth.mode === 'none' ? '未設定（開発モードでは全員が管理者）' : '未設定'));
+    add('管理者権限を持つ社員ID（OZ_ADMIN_IDS）', o.auth.admin_ids.length ? o.auth.admin_ids.join(', ') : (o.auth.ldap_api ? '未設定' : '未設定（ダミー認証では全員が管理者）'));
     add('パスワードの保存先', o.auth.admin.file);
   }
   $('#form-password').addEventListener('submit', async (e) => {

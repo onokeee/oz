@@ -4012,9 +4012,9 @@ function frame() {
   UI.showAuth = function (info) {
     $('#auth-step').classList.remove('hidden');
     $('#builder-step').classList.add('hidden');
-    const req = !info || info.password_required !== false;
-    $('#in-pw').placeholder = req ? '社内アカウントのパスワード' : '一般参加者は空欄のまま（管理者のみ入力）';
-    $('#auth-note').textContent = req ? '社内アカウント（LDAP）で本人確認します。' : '開発モード：一般参加者はパスワード不要です。会場の管理者は ID と パスワードを入力してください。';
+    const dummy = !!(info && info.mode === 'dummy');   // LDAP_API_URL 未設定：auth.py のダミー認証
+    $('#in-pw').placeholder = dummy ? 'ダミー認証：password' : '社内アカウントのパスワード';
+    $('#auth-note').textContent = dummy ? '動作確認用のダミー認証です（LDAP 未接続）。社員IDは何でもよく、パスワードは「password」です。' : '社内アカウント（LDAP）で本人確認します。';
     $('#auth-msg').textContent = '';
     setTimeout(() => $('#in-eid').focus(), 50);
   };
