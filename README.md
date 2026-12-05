@@ -1,12 +1,28 @@
 # 改善アイテム展示会 — バーチャル会場「OZ」
 
+## はじめに：Three.js の読み込み先（CDN ／ 同梱）の切り替え
+
+3D ライブラリ **Three.js** は、**初期設定では CDN（jsDelivr）から読み込みます**。参加者のブラウザがインターネットに出られない社内 LAN や、CDN がプロキシで止められる環境では、同梱版（`static/vendor/three/`、同じ r160）に切り替えてください。
+変更するのは **`static/index.html` の importmap（`<script type="importmap">` の中の 2 行）だけ**です。
+
+| | `"three"` | `"three/addons/"` |
+| --- | --- | --- |
+| CDN（初期設定） | `https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js` | `https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/` |
+| 同梱版（オフライン） | `/static/vendor/three/three.module.js` | `/static/vendor/three/addons/` |
+
+- 立体文字のフォント（`helvetiker_bold.typeface.json`）は `"three/addons/"` の隣の `fonts/` から自動で読み込むので、別の変更は要りません。
+- 別の CDN にするなら unpkg（`https://unpkg.com/three@0.160.0/build/three.module.js` と `https://unpkg.com/three@0.160.0/examples/jsm/`）。版は同梱版と同じ `0.160.0` にそろえてください。
+- CDN のときは、参加者のブラウザから CDN へ直接アクセスが発生します（ライブラリの取得だけで、会場のデータは送られません）。
+
+---
+
 社内の改善アイテム展示会をバーチャル会場で開くための Web アプリです。
 『サマーウォーズ』の OZ のような白い 3D 空間に、改善事例のパネル（PDF）が**会場いっぱい**に並びます。
 参加者は社員IDでログインし、**別名（ニックネーム）のアバター**で入場ゲートをくぐり、パネルを見て、**いいねシール**を貼り、コメントし、
 改善クイズ・改善相談・ラウンジでの交流、アンケートで改善ポイントを貯めます。事務局は**管理者画面**から会場のあらゆる設定を変えられます。
 
 - バックエンド：**Python / Flask**（WebSocket は flask-sock、認証は `auth.py` で差し替え可能）
-- フロントエンド：**Three.js（WebGL）** による全画面 3D（ライブラリは同梱、オフラインでも動作）
+- フロントエンド：**Three.js（WebGL）** による全画面 3D（初期設定は CDN から読み込み。同梱版に切り替えればオフラインでも動作）
 
 ## 起動方法
 
@@ -198,7 +214,7 @@ OZ/
 └─ static/
    ├─ index.html          # 会場。HTML のあとに <style>（スタイル）と 2 つの <script type="module">（3D ワールド → 画面の UI と起動）
    ├─ admin.html          # 管理者画面。HTML・<style>・<script> を 1 ファイルに
-   └─ vendor/three/       # Three.js r160（同梱）
+   └─ vendor/three/       # Three.js r160 の同梱版（初期設定は CDN。オフライン用に importmap で切り替える）
 ```
 
 Git リポジトリ（<https://github.com/onokeee/oz>）に入れているのは、動かすのに必要な `app.py`・`auth.py`・`requirements.txt`・`static/`（index.html・admin.html・vendor/three）とこの README だけです。

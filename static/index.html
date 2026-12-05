@@ -636,8 +636,12 @@ body.hijacked .glitch { opacity: .3; }  /* 乗っ取り中のノイズ：裏の�
 .survey .btn.big { margin-top: 4px; }
 @media (max-width: 640px) { .fav-list { grid-template-columns: 1fr; } }
 </style>
+<!-- Three.js の読み込み先。初期設定は CDN（jsDelivr）。参加者のブラウザがインターネットに出られない社内 LAN などでは、
+     下の 2 行を同梱版に書き換える（README 冒頭を参照）：
+       "three": "/static/vendor/three/three.module.js",  "three/addons/": "/static/vendor/three/addons/"
+     立体文字のフォント（fonts/helvetiker_bold.typeface.json）は "three/addons/" の隣の fonts/ から読むので、ここを変えれば自動で追従する -->
 <script type="importmap">
-{ "imports": { "three": "/static/vendor/three/three.module.js", "three/addons/": "/static/vendor/three/addons/" } }
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
 </head>
 <body>
@@ -2081,9 +2085,13 @@ function buildWhales() {
 }
 
 let logoFont = null, logoFontLoading = null;
+/** Three.js 付属フォントの URL。importmap の "three/addons/" の隣の fonts/（同梱版なら /static/vendor/three/fonts/、CDN なら …/examples/fonts/）。import.meta.resolve の無い古いブラウザは同梱版 */
+function threeFontUrl(name) {
+  try { return new URL('../fonts/' + name, import.meta.resolve('three/addons/')).href; } catch (_) { return '/static/vendor/three/fonts/' + name; }
+}
 function loadLogoFont() {
   if (logoFont) return Promise.resolve(logoFont);
-  if (!logoFontLoading) logoFontLoading = new Promise((resolve, reject) => new FontLoader().load('/static/vendor/three/fonts/helvetiker_bold.typeface.json', (f) => { logoFont = f; resolve(f); }, undefined, reject));
+  if (!logoFontLoading) logoFontLoading = new Promise((resolve, reject) => new FontLoader().load(threeFontUrl('helvetiker_bold.typeface.json'), (f) => { logoFont = f; resolve(f); }, undefined, reject));
   return logoFontLoading;
 }
 function logoText() { return String(S.eventInfo.logo || 'OZ').trim() || 'OZ'; }
